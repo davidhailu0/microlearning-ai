@@ -184,6 +184,7 @@ export async function ingestUrl(rawUrl: string): Promise<IngestedSource> {
 export async function ingestPdf(
   buffer: Buffer,
   filename = "document.pdf",
+  options?: { maxPages?: number },
 ): Promise<IngestedSource> {
   const { extractText, getDocumentProxy } = await import("unpdf");
   const bytes = new Uint8Array(buffer);
@@ -196,8 +197,12 @@ export async function ingestPdf(
   }
 
   const pagesTotal = doc.numPages;
-  if (pagesTotal > 1000) {
-    throw new IngestError("This PDF has more than 1,000 pages.", "pdf_too_many_pages");
+  const maxPages = options?.maxPages ?? 1000;
+  if (pagesTotal > maxPages) {
+    throw new IngestError(
+      `This PDF has more than ${maxPages.toLocaleString()} pages.`,
+      "pdf_too_many_pages",
+    );
   }
 
   let title = filename.replace(/\.pdf$/i, "");

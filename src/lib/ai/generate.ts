@@ -11,7 +11,7 @@ import {
   buildBookPlanPrompt,
   buildBookSynthesisPrompt,
   buildUserPrompt,
-  BOOK_SYSTEM_PROMPT,
+  bookSystemPrompt,
   SYSTEM_PROMPT,
   type BookChunk,
 } from "./prompts";
@@ -426,7 +426,11 @@ export function isBookSource(args: { kind: string; wordCount: number }) {
  * The grouping is deterministic, which is what makes the coverage guarantee
  * auditable: every parsed section lands in exactly one block.
  */
-function buildBookChunks(sections: SourceSection[], level: string): BookChunk[] {
+function buildBookChunks(
+  sections: SourceSection[],
+  level: string,
+  technical = false,
+): BookChunk[] {
   const totalWords = sections.reduce((sum, section) => sum + section.wordCount, 0);
   const wordsPerModule =
     level === "advanced" ? 9_000 : level === "intermediate" ? 11_000 : 13_000;
@@ -465,10 +469,11 @@ function buildBookChunks(sections: SourceSection[], level: string): BookChunk[] 
 
   // Hard cap per block: the digest schema (and one model call) can handle ten
   // sections comfortably.
+  const maxPerGroup = technical ? 6 : 10;
   const limitedGroups: SourceSection[][] = [];
   for (const group of groups) {
-    for (let index = 0; index < group.length; index += 10) {
-      limitedGroups.push(group.slice(index, index + 10));
+    for (let index = 0; index < group.length; index += maxPerGroup) {
+      limitedGroups.push(group.slice(index, index + maxPerGroup));
     }
   }
 
@@ -481,7 +486,11 @@ function buildBookChunks(sections: SourceSection[], level: string): BookChunk[] 
     return {
       index,
       sections: group,
-      targetLessons: clamp(Math.max(minimum, Math.round(words / wordsPerLesson)), 1, 8),
+      // Technical books use one lesson per section so short or unglamorous
+      // sections cannot be silently absorbed into a neighbour.
+      targetLessons: technical
+        ? group.length
+        : clamp(Math.max(minimum, Math.round(words / wordsPerLesson)), 1, 8),
     };
   });
 
@@ -545,7 +554,13 @@ function resolveSourceRef(
 
 function estimateMinutes(lesson: LessonDraft) {
   const words = countWords(
-    [lesson.hook, ...lesson.paragraphs, ...lesson.bullets, lesson.takeaway].join(" "),
+    [
+      lesson.hook,
+      ...lesson.paragraphs,
+      ...lesson.bullets,
+      ...(lesson.steps ?? []).flatMap((step) => [step.title, step.detail]),
+      lesson.takeaway,
+    ].join(" "),
   );
   return clamp(Math.round(words / 170), 3, 14);
 }
@@ -564,8 +579,19 @@ function finalizeBookLesson(
       .slice(0, 4)
       .map((paragraph) => clip(paragraph, 1_600)),
     bullets: lesson.bullets.slice(0, 4).map((bullet) => clip(bullet, 320)),
+    steps: lesson.steps?.slice(0, 10).map((step) => ({
+      title: clip(step.title, 160),
+      detail: clip(step.detail, 900),
+    })),
     takeaway: clip(lesson.takeaway, 400),
     diagram: lesson.diagram && lesson.diagram.nodes.length >= 2 ? lesson.diagram : null,
+    extraQuestions: lesson.extraQuestions?.slice(0, 4).map((question) => ({
+      ...question,
+      question: clip(question.question, 300),
+      options: question.options.slice(0, 4).map((option) => clip(option, 160)),
+      explanation: clip(question.explanation, 400),
+      correctIndex: Math.min(3, Math.max(0, question.correctIndex)),
+    })),
     quiz: {
       ...lesson.quiz,
       question: clip(lesson.quiz.question, 300),
@@ -574,7 +600,7 @@ function finalizeBookLesson(
       correctIndex: Math.min(3, Math.max(0, lesson.quiz.correctIndex)),
     },
     flashcards: lesson.flashcards
-      .slice(0, 2)
+      .slice(0, 3)
       .map((card) => ({ front: clip(card.front, 220), back: clip(card.back, 400) })),
     sourceRef: resolveSourceRef(lesson.sourceRef, pool, fallbackLabel),
   };
@@ -744,12 +770,108 @@ async function mapLimit<T, R>(
   return results;
 }
 
+async function generateTechnicalBookModule(args: {
+  plan: BookPlan;
+  chunk: BookChunk;
+  sourceTitle: string;
+  level: string;
+  handsOn?: boolean;
+}): Promise<{ module: BookModuleDraft; digests: BookSectionDigest[]; tokens: Tokens }> {
+  const lessons: BookLessonDraft[] = [];
+  const digests: BookSectionDigest[] = [];
+  const usage: Tokens = { input: 0, output: 0 };
+
+  for (const section of args.chunk.sections) {
+    let completed = false;
+    let lastError: GenerationError | null = null;
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const result = await completeStructured({
+          schema: bookModuleDraftSchema,
+          name: "book_section",
+          system: `${bookSystemPrompt({ technical: true, handsOn: args.handsOn })}\n\nReturn exactly one JSON object matching the schema. No prose, no markdown fences.`,
+          user: buildBookModulePrompt({
+            plan: args.plan,
+            chunk: {
+              ...args.chunk,
+              sections: [section],
+              targetLessons: 1,
+            },
+            sourceTitle: args.sourceTitle,
+            level: args.level,
+            technical: true,
+            handsOn: args.handsOn,
+          }),
+          maxTokens: Math.min(env.maxOutputTokens, 6_000),
+        });
+
+        usage.input += result.tokens.input;
+        usage.output += result.tokens.output;
+        const lesson = result.data.lessons.find((item) =>
+          item.sourceRef.sectionIndexes.includes(section.index),
+        );
+        if (!lesson) {
+          throw new GenerationError(
+            `The model did not cite section ${section.index} in its lesson.`,
+            "coverage_incomplete",
+          );
+        }
+
+        lessons.push(lesson);
+        digests.push(
+          result.data.sectionDigests.find(
+            (digest) => digest.sectionIndex === section.index,
+          ) ?? sectionDigestFor(undefined, section),
+        );
+        completed = true;
+        break;
+      } catch (error) {
+        lastError = toGenerationError(error);
+        if (lastError.code === "insufficient_credits") throw lastError;
+      }
+    }
+
+    if (!completed) {
+      throw (
+        lastError ??
+        new GenerationError(`Could not generate a lesson for section ${section.index}.`)
+      );
+    }
+  }
+
+  return {
+    module: {
+      title: args.chunk.moduleTitle ?? args.chunk.sections[0].title,
+      summary:
+        args.chunk.moduleSummary ??
+        `Covers ${args.chunk.sections.map((section) => section.title).join(", ")}.`,
+      lessons,
+      sectionDigests: digests,
+    },
+    digests,
+    tokens: usage,
+  };
+}
+
 async function generateBookModule(args: {
   plan: BookPlan;
   chunk: BookChunk;
   sourceTitle: string;
   level: string;
+  technical?: boolean;
+  handsOn?: boolean;
 }): Promise<{ module: BookModuleDraft; digests: BookSectionDigest[]; tokens: Tokens }> {
+  if (args.technical) {
+    return generateTechnicalBookModule({
+      plan: args.plan,
+      chunk: args.chunk,
+      sourceTitle: args.sourceTitle,
+      level: args.level,
+      handsOn: args.handsOn,
+    });
+  }
+
   let missing: number[] = [];
   let lastError: GenerationError | null = null;
 
@@ -763,14 +885,16 @@ async function generateBookModule(args: {
       const result = await completeStructured({
         schema: bookModuleDraftSchema,
         name: "book_module",
-        system: `${BOOK_SYSTEM_PROMPT}\n\nReturn exactly one JSON object matching the schema. No prose, no markdown fences.`,
+        system: `${bookSystemPrompt({ technical: args.technical, handsOn: args.handsOn })}\n\nReturn exactly one JSON object matching the schema. No prose, no markdown fences.`,
         user: buildBookModulePrompt({
           plan: args.plan,
           chunk: args.chunk,
           sourceTitle: args.sourceTitle,
           level: args.level,
+          technical: args.technical,
+          handsOn: args.handsOn,
         }) + extra,
-        maxTokens: Math.min(env.maxOutputTokens, 8_000),
+        maxTokens: Math.min(env.maxOutputTokens, 16_000),
       });
 
       const covered = new Set(
@@ -821,14 +945,20 @@ export async function generateBookDraft(args: {
   author?: string;
   wordCount: number;
   pageCount?: number;
+  /** Optional precomputed map, used by technical books with custom page ranges. */
+  sections?: SourceSection[];
+  technical?: boolean;
+  handsOn?: boolean;
   onProgress?: (update: { stage: string; progress: number }) => void;
 }): Promise<{ draft: CourseDraft; tokens: Tokens; coverage: BookCoverage }> {
   const level = args.input.level ?? "beginner";
-  const sections = parseSections({
-    kind: args.kind,
-    text: args.sourceText,
-    pageCount: args.pageCount,
-  });
+  const sections =
+    args.sections ??
+    parseSections({
+      kind: args.kind,
+      text: args.sourceText,
+      pageCount: args.pageCount,
+    });
   const totalWords = sections.reduce((sum, section) => sum + section.wordCount, 0);
 
   const coverage: BookCoverage = {
@@ -862,11 +992,11 @@ export async function generateBookDraft(args: {
 
   args.onProgress?.({ stage: "Mapping the argument", progress: 10 });
 
-  const chunks = buildBookChunks(sections, level);
+  const chunks = buildBookChunks(sections, level, args.technical);
   const planResult = await completeStructured({
     schema: bookPlanSchema,
     name: "book_plan",
-    system: `${BOOK_SYSTEM_PROMPT}\n\nYou are planning only. Return exactly one JSON object matching the schema.`,
+    system: `${bookSystemPrompt({ technical: args.technical, handsOn: args.handsOn })}\n\nYou are planning only. Return exactly one JSON object matching the schema.`,
     user: buildBookPlanPrompt({
       sourceTitle: args.title,
       author: args.author,
@@ -874,6 +1004,8 @@ export async function generateBookDraft(args: {
       totalWords,
       sections,
       chunks,
+      technical: args.technical,
+      handsOn: args.handsOn,
     }),
     maxTokens: Math.min(env.maxOutputTokens, 4_000),
     temperature: 0.45,
@@ -915,11 +1047,13 @@ export async function generateBookDraft(args: {
   const framePromise = completeStructured({
     schema: bookLessonsSchema,
     name: "book_frame",
-    system: `${BOOK_SYSTEM_PROMPT}\n\nReturn exactly one JSON object matching the schema.`,
+    system: `${bookSystemPrompt({ technical: args.technical, handsOn: args.handsOn })}\n\nReturn exactly one JSON object matching the schema.`,
     user: buildBookFramePrompt({
       plan,
       sourceTitle: args.title,
       sectionCount: sections.length,
+      technical: args.technical,
+      handsOn: args.handsOn,
     }),
     maxTokens: Math.min(env.maxOutputTokens, 4_500),
   }).catch((error: unknown) => {
@@ -945,6 +1079,8 @@ export async function generateBookDraft(args: {
         chunk,
         sourceTitle: args.title,
         level,
+        technical: args.technical,
+        handsOn: args.handsOn,
       });
       usage.input += result.tokens.input;
       usage.output += result.tokens.output;
@@ -964,11 +1100,13 @@ export async function generateBookDraft(args: {
   const synthesisResult = await completeStructured({
     schema: bookLessonsSchema,
     name: "book_synthesis",
-    system: `${BOOK_SYSTEM_PROMPT}\n\nReturn exactly one JSON object matching the schema.`,
+    system: `${bookSystemPrompt({ technical: args.technical, handsOn: args.handsOn })}\n\nReturn exactly one JSON object matching the schema.`,
     user: buildBookSynthesisPrompt({
       plan,
       sourceTitle: args.title,
       level,
+      technical: args.technical,
+      handsOn: args.handsOn,
       digests: digests.map((digest) => ({
         sectionIndex: digest.sectionIndex,
         title:

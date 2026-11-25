@@ -124,6 +124,24 @@ run more than one.
 | `npm run worker` | Standalone job worker (TTS, deferred generation) |
 | `npm run db:generate` / `db:migrate` / `db:push` / `db:studio` | Drizzle tooling |
 | `npm run seed` | Seed the demo user and streak only |
+| `npx tsx src/scripts/extract-ai-books.ts` | Extract the nine AI/ML book PDFs and rebuild the section manifest |
+| `npx tsx src/scripts/generate-local-ai-book-courses.ts` | Build and persist the nine book courses locally from the extracted sections (no AI provider required; `--book <key>`, `--replace`, `--dry-run`) |
+| `npx tsx src/scripts/export-ai-book-courses.ts` | Export the nine built drafts and their source sections into checked-in JSON under `src/scripts/book-courses/ai-books/` |
+| `npx tsx src/scripts/seed-ai-book-courses.ts` | Seed the nine courses and source sections from checked-in JSON with no PDF cache (supports `--book <key>`, `--replace`, `--dry-run`) |
+| `npx tsx src/scripts/sync-source-sections.ts` | Mirror cached book sections into `source_sections` for the source reader |
+
+### AI/ML book courses
+
+The repository includes locally built courses for *AI Engineering*, *An Introduction to
+Statistical Learning*, *Build a Large Language Model (From Scratch)*, *Building LLMs for
+Production*, *Deep Learning*, *Designing Machine Learning Systems*, *Hands-On Machine
+Learning*, *LLM Engineer's Handbook*, and *Prompt Engineering for LLMs*. Each parsed body
+section is cited by a lesson, and every lesson has three questions and three flashcards.
+The weakest extracted lessons have hand-authored, book-specific replacements, and every
+hands-on course ends in a capstone that builds a complete artifact. The nine drafts and
+their source-section text are checked in as JSON, so a fresh database can be seeded with
+`seed-ai-book-courses.ts` without the PDFs or `.cache`. Rebuilding from the PDFs uses
+the local generator, then `export-ai-book-courses.ts` refreshes the checked-in JSON.
 
 ---
 
@@ -141,7 +159,7 @@ run more than one.
 | `/course/[courseId]/review/[checkpoint]` | Cumulative checkpoint review: questions from every lesson in a 4–5 lesson block, plus its key ideas |
 | `/review` | Flip-card deck with Hard / Good / Easy grading and keyboard shortcuts |
 
-Every lesson includes a worked **Example** block and at least one **visual diagram**. Missing diagrams are generated from the lesson's own implementation steps, so the visual stays tied to the material rather than a generic stock image. Checkpoint scores are stored in `checkpoint_progress`, and book passages are mirrored into `source_sections` so the source reader still works without a local `.cache`.
+Every lesson includes at least one **visual diagram**; hands-on lessons also include a worked **Example** block and an executable step sequence. Missing diagrams are generated from the lesson's own implementation steps, so the visual stays tied to the material rather than a generic stock image. Checkpoint scores are stored in `checkpoint_progress`, and book passages are mirrored into `source_sections` so the source reader still works without a local `.cache`.
 
 The reader hides the global chrome, keeps a slim progress header, and returns you to the
 course or the next lesson when you finish.
@@ -294,5 +312,6 @@ console/network checks, and screenshots in light and dark mode at desktop and mo
 - The deterministic fallback generator is topic-agnostic by design — it keeps the product
   usable without a key, not to replace the model.
 - Friend streaks are modelled in the schema but not yet surfaced in the UI.
-- The source reader loads parsed books from `.cache/books`. Those files are ignored by git and are not bundled for deployment; without them the reader shows the citation fallback.
+- The source reader prefers `.cache/books` locally and falls back to `source_sections`. Seed the checked-in AI book JSON to populate those sections on a fresh database; otherwise the reader shows the citation fallback.
+- The nine AI/ML book courses are source-grounded study aids: most lessons distill the text, a targeted set are hand-authored, and hands-on courses end in build capstones. They preserve page citations but are not a replacement for the full books.
 - `npm run lint` still reports legacy errors in `src/scripts`; application code and the scripts changed for the book work pass focused ESLint.

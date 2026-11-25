@@ -99,6 +99,18 @@ export const bookSourceRefDraftSchema = z.object({
 });
 
 export const bookLessonDraftSchema = lessonDraftSchema.extend({
+  // Structured outputs require every property to be present. `null` means
+  // "not applicable" for conceptual lessons; it must not be omitted.
+  steps: z
+    .array(
+      z.object({
+        title: z.string().max(160),
+        detail: z.string().max(900),
+      })
+    )
+    .max(16)
+    .nullable(),
+  extraQuestions: z.array(quizDraftSchema).max(12).nullable(),
   sourceRef: bookSourceRefDraftSchema,
 });
 

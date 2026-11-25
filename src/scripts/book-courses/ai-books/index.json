@@ -1,0 +1,50 @@
+{
+  "generatedAt": "2026-11-25T07:55:09.811Z",
+  "books": [
+    {
+      "key": "ai-engineering",
+      "title": "AI Engineering: Building Applications with Foundation Models",
+      "file": "ai-engineering.json"
+    },
+    {
+      "key": "statistical-learning",
+      "title": "An Introduction to Statistical Learning with Applications in Python",
+      "file": "statistical-learning.json"
+    },
+    {
+      "key": "build-llm-from-scratch",
+      "title": "Build a Large Language Model (From Scratch)",
+      "file": "build-llm-from-scratch.json"
+    },
+    {
+      "key": "building-llms-production",
+      "title": "Building LLMs for Production",
+      "file": "building-llms-production.json"
+    },
+    {
+      "key": "deep-learning",
+      "title": "Deep Learning",
+      "file": "deep-learning.json"
+    },
+    {
+      "key": "designing-ml-systems",
+      "title": "Designing Machine Learning Systems",
+      "file": "designing-ml-systems.json"
+    },
+    {
+      "key": "hands-on-ml",
+      "title": "Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow",
+      "file": "hands-on-ml.json"
+    },
+    {
+      "key": "llm-engineers-handbook",
+      "title": "LLM Engineer's Handbook",
+      "file": "llm-engineers-handbook.json"
+    },
+    {
+      "key": "prompt-engineering-llms",
+      "title": "Prompt Engineering for LLMs",
+      "file": "prompt-engineering-llms.json"
+    }
+  ]
+}

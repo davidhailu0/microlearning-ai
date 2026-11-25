@@ -5,6 +5,15 @@ import * as s from "@/lib/db/schema";
 import { getCachedSourceSections } from "@/lib/source-reading";
 
 /**
+ * PDF text layers occasionally contain NUL or other control bytes. Postgres
+ * text columns reject NUL outright, so strip control characters at the
+ * storage boundary while preserving the visible prose.
+ */
+function cleanText(text: string) {
+  return text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
+}
+
+/**
  * Copies the parsed book sections from `.cache/books` into Postgres so the
  * source reader survives deployment or a fresh checkout without the cache.
  *
@@ -31,8 +40,8 @@ async function main() {
           chunk.map((section) => ({
             courseId: course.id,
             sectionIndex: section.index,
-            title: section.title,
-            text: section.text,
+            title: cleanText(section.title),
+            text: cleanText(section.text),
             wordCount: section.wordCount,
             pageStart: section.pageStart,
             pageEnd: section.pageEnd,

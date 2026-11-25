@@ -92,10 +92,27 @@ Hard rules:
 - Depth is cumulative, not three unrelated summaries. Write for someone who has not read the book at every level. Beginner establishes the claim and why it matters. Intermediate adds mechanism, evidence, and examples. Advanced adds the author's reasoning, the counterargument, the limits, and links across chapters.
 - Ground every factual claim in the supplied text. Use the author's specific numbers, names, studies, cases, and examples. If the text does not support a claim, omit it. Never invent a quote, page, study, or statistic.
 - Each lesson makes one move in the argument and takes 4–6 minutes to read: 3–4 paragraphs of 200–300 words each, then 3–4 claim-level bullets and a takeaway. Prefer depth over a list of topics. No filler, no restating the prompt.
-- Give 3–4 bullets, each a complete claim. Give exactly 1 four-option quiz and 2 flashcards.
+- Give 3–4 bullets, each a complete claim. Give exactly 3 four-option questions: the primary quiz plus exactly 2 extraQuestions. Each question tests a different idea and has plausible distractors. Give exactly 3 flashcards.
 - Use the author's terms, then define them in plain language. No hype, no "in this chapter we will".
-- The course should feel designed as an argument, not scraped chapter by chapter, while still covering every chapter.
+- The course should feel designed as an argument or a build path, not scraped chapter by chapter, while still covering every chapter.
 - Titles are specific claims ("Scarcity changes what a market can see"), never generic ("Introduction", "Chapter 3 summary").`;
+
+const TECHNICAL_BOOK_NOTE = `TECHNICAL-BOOK OVERRIDE:
+This is a technical book. Its throughline is the capability or mental model the reader builds, not a humanities thesis. Treat claims as mechanisms, definitions, equations, algorithms, code, data flows, design tradeoffs, or empirical findings. Explain how and why, using the book's concrete examples, numbers, symbols, and results. Do not invent objections or force an argumentative frame. Define every symbol and term. When the text gives code or math, walk through it line by line. End by naming what the learner can now calculate, implement, diagnose, or choose.`;
+
+const HANDS_ON_BOOK_NOTE = `HANDS-ON-BUILD OVERRIDE:
+This is a build book. Every implementation lesson must include \`steps\`: 4–8 ordered, executable actions that follow the book's actual sequence (install, define, implement, run, test, inspect, optimize). Include exact filenames, commands, tensor/array shapes, hyperparameters, and expected outputs only when supported by the text. Do not skip setup or verification. The learner must be able to build the project from the course. For a conceptual lesson that has no implementation, omit \`steps\`.`;
+
+export function bookSystemPrompt(args: { technical?: boolean; handsOn?: boolean }) {
+  return [
+    BOOK_SYSTEM_PROMPT,
+    "Every lesson must include every schema property. Use null for `steps` when a lesson has no implementation sequence and null for `diagram` when no diagram is justified; never omit either field. Include exactly 2 extraQuestions.",
+    args.technical ? TECHNICAL_BOOK_NOTE : null,
+    args.handsOn ? HANDS_ON_BOOK_NOTE : null,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
 
 const DEPTH: Record<string, string> = {
   beginner: `Depth: BEGINNER, but cumulative. Each lesson states the chapter's central claim, why the author needs it, and one concrete example. Define every term. End by connecting the claim to the book's throughline.`,
@@ -130,7 +147,15 @@ export function buildBookPlanPrompt(args: {
   totalWords: number;
   sections: SourceSection[];
   chunks: BookChunk[];
+  technical?: boolean;
+  handsOn?: boolean;
 }) {
+  const technical = args.technical
+    ? `\nTechnical-book rule: the throughline is the capability or mental model the book builds. Argument moves should be mechanisms, representations, algorithms, or design decisions in dependency order, not rhetorical claims.`
+    : "";
+  const handsOn = args.handsOn
+    ? `\nHands-on rule: preserve the book's build sequence. Module titles should name the artifact or capability being built at that stage (for example, “From tokens to a training dataset”), so a learner can follow the project end to end.`
+    : "";
   const blockDescriptions = args.chunks
     .map((chunk) => {
       const titles = chunk.sections.map((section) => section.title).join("; ");
@@ -145,7 +170,7 @@ export function buildBookPlanPrompt(args: {
 Book: ${args.sourceTitle}
 ${args.author ? `Author: ${args.author}` : ""}
 Length: ~${args.totalWords.toLocaleString()} words across ${args.sections.length} sections
-Requested depth: ${args.level}
+Requested depth: ${args.level}${technical}${handsOn}
 
 The book is split into ${args.chunks.length} study blocks. Every section has been assigned to exactly one block so nothing is dropped.
 
@@ -165,7 +190,15 @@ export function buildBookFramePrompt(args: {
   plan: BookPlan;
   sourceTitle: string;
   sectionCount: number;
+  technical?: boolean;
+  handsOn?: boolean;
 }) {
+  const orientation = args.technical
+    ? `Lesson 1 — the capability. What can the reader build, calculate, or diagnose after this book that they could not before? What are the prerequisite mental models?\n\nLesson 2 — the system in one page. Reconstruct the technical throughline as a dependency chain: data → representation → model → training → evaluation → deployment, or the book's equivalent. The reader should be able to explain how the pieces fit after this lesson.`
+    : `Lesson 1 — the question. What problem is the book trying to solve? Why is the obvious answer insufficient? What is at stake? This should make the reader want the rest of the argument. Do not preview chapters.\n\nLesson 2 — the argument in one page. Reconstruct the throughline and the sequence of moves as a compact argument. The reader should be able to explain the book's position to a friend after this lesson.`;
+  const buildNote = args.handsOn
+    ? `\nBecause this is a build book, include the project's starting state, dependencies, and first executable checkpoint in the orientation.`
+    : "";
   return `Write exactly 2 orientation lessons for the reading companion of "${args.sourceTitle}".
 
 The book's throughline:
@@ -179,9 +212,7 @@ ${args.plan.readingPromise}
 
 The course then covers ${args.sectionCount} sections in ${args.plan.modules.length} blocks.
 
-Lesson 1 — the question. What problem is the book trying to solve? Why is the obvious answer insufficient? What is at stake? This should make the reader want the rest of the argument. Do not preview chapters.
-
-Lesson 2 — the argument in one page. Reconstruct the throughline and the sequence of moves as a compact argument. The reader should be able to explain the book's position to a friend after this lesson.
+${orientation}${buildNote}
 
 Set sourceRef.sectionIndexes to the sections that best support each lesson (you may use [] for an argument-level overview). sourceRef.note explains which part of the book the lesson draws on.`;
 }
@@ -191,8 +222,16 @@ export function buildBookModulePrompt(args: {
   chunk: BookChunk;
   sourceTitle: string;
   level: string;
+  technical?: boolean;
+  handsOn?: boolean;
 }) {
   const { plan, chunk, sourceTitle, level } = args;
+  const buildRequirement = args.handsOn
+    ? `\nHands-on requirement: this is a build book. Include 4–8 concrete \`steps\` in every implementation lesson. Each step must name the file/module, the operation, and the check or expected result. Follow the book's order; do not collapse setup, implementation, and testing into one step. If a lesson is purely conceptual, omit \`steps\`.`
+    : "";
+  const coverageRule = args.technical
+    ? `- Write exactly ${chunk.targetLessons} lessons, one for each section in order.\n- Each lesson must cite its own section; do not merge two sections into one lesson or skip a short section.`
+    : `- Every section must appear in at least one lesson's sourceRef.sectionIndexes.\n- A lesson may draw on more than one section, but do not let a long section crowd out a short one.`;
   const sectionText = chunk.sections
     .map(
       (section) =>
@@ -206,7 +245,7 @@ Overall throughline:
 ${plan.throughline}
 
 This block: ${chunk.moduleTitle ?? chunk.sections.map((section) => section.title).join(" · ")}
-What this block must establish: ${chunk.moduleSummary ?? "Advance the throughline using these sections."}
+What this block must establish: ${chunk.moduleSummary ?? "Advance the throughline using these sections."}${buildRequirement}
 
 ${DEPTH[level] ?? DEPTH.beginner}
 
@@ -214,8 +253,8 @@ Write exactly ${chunk.targetLessons} lesson${chunk.targetLessons === 1 ? "" : "s
 
 Coverage contract:
 - The block contains ${chunk.sections.length} sections, listed below.
-- Every section must appear in at least one lesson's sourceRef.sectionIndexes.
-- A lesson may draw on more than one section, but do not let a long section crowd out a short one.
+- Write exactly ${chunk.targetLessons} lesson${chunk.targetLessons === 1 ? "" : "s"}.
+${coverageRule}
 - Do not write a lesson that could have been written without reading the text below.
 
 For every section, also return a sectionDigest: a 2–3 sentence summary of its actual argument plus 1–4 pieces of concrete evidence (numbers, names, studies, cases, or claims) that the final synthesis will need.
@@ -231,7 +270,12 @@ export function buildBookSynthesisPrompt(args: {
   level: string;
   digests: { sectionIndex: number; title: string; summary: string; keyEvidence: string[] }[];
   moduleTitles: string[];
+  technical?: boolean;
+  handsOn?: boolean;
 }) {
+  const closing = args.technical
+    ? `Lesson 1 — The system end to end. Reconstruct the full technical chain: inputs, representation, model or algorithm, training objective, evaluation, and deployment. Name the exact shapes, equations, data structures, and failure modes the book relies on. This is the lesson that should let the reader explain how the whole system works.\n\nLesson 2 — Failure modes and transfer. Identify the assumptions that break in practice, the tradeoffs the book makes, and how to apply the method to a new dataset or product. Include the book's own caveats; do not invent criticisms.${args.handsOn ? " End with a build-readiness checklist: what to implement, what to test, and what to measure." : ""}`
+    : `Lesson 1 — What the book establishes. Reconstruct the full argument as a single chain: the problem, each major move, and the conclusion. Name the strongest evidence the author actually uses. This is the lesson that should make the reader able to defend the thesis in a conversation.\n\nLesson 2 — Where the argument is weakest, and how to use it. Identify the strongest objection or the place the evidence thins out (only where the book itself leaves that opening). Then explain how to apply the argument to a new case, and what to watch for. Do not invent criticisms the text does not support.`;
   const evidence = args.digests
     .map(
       (digest) =>
@@ -253,9 +297,7 @@ ${args.moduleTitles.map((title, index) => `${index + 1}. ${title}`).join("\n")}
 What the book established, section by section:
 ${evidence}
 
-Lesson 1 — What the book establishes. Reconstruct the full argument as a single chain: the problem, each major move, and the conclusion. Name the strongest evidence the author actually uses. This is the lesson that should make the reader able to defend the thesis in a conversation.
-
-Lesson 2 — Where the argument is weakest, and how to use it. Identify the strongest objection or the place the evidence thins out (only where the book itself leaves that opening). Then explain how to apply the argument to a new case, and what to watch for. Do not invent criticisms the text does not support.
+${closing}
 
 ${DEPTH[args.level] ?? DEPTH.beginner}
 

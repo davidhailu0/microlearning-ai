@@ -4,13 +4,21 @@ import { and, eq, inArray } from "drizzle-orm";
 import { dbEnabled, getDb } from "./db";
 import * as s from "./db/schema";
 import { parseSections, type SourceSection } from "./ingest";
+import { parseTechnicalBookSections } from "./technical-book";
 
 /**
- * The six source books are kept as parsed text in `.cache/books`. The cache is
- * a local reading companion, not a database table: the lesson already stores
- * the section indexes, so the reader can resolve the exact passages on demand.
+ * Source books are kept as parsed text in `.cache/books`. The cache is a local
+ * reading companion, not a database table: the lesson already stores the
+ * section indexes, so the reader can resolve the exact passages on demand.
  */
-const BOOKS: Record<string, { file: string; kind: "epub" | "pdf" }> = {
+type BookSource = {
+  file: string;
+  kind: "epub" | "pdf";
+  startPage?: number;
+  endPage?: number;
+};
+
+const BOOKS: Record<string, BookSource> = {
   "Fundamentals of Software Architecture": { file: "fundamentals", kind: "epub" },
   "Structured Computer Organization": { file: "computer-organization", kind: "pdf" },
   "Code: The Hidden Language of Computer Hardware and Software": {
@@ -20,6 +28,55 @@ const BOOKS: Record<string, { file: string; kind: "epub" | "pdf" }> = {
   "Designing Data-Intensive Applications": { file: "ddia", kind: "epub" },
   "Hacker Disassembling Uncovered": { file: "hacker-disassembling", kind: "epub" },
   "From Day Zero to Zero Day": { file: "zero-day", kind: "pdf" },
+  "AI Engineering: Building Applications with Foundation Models": {
+    file: "ai-engineering",
+    kind: "pdf",
+    startPage: 32,
+    endPage: 991,
+  },
+  "An Introduction to Statistical Learning with Applications in Python": {
+    file: "statistical-learning",
+    kind: "pdf",
+    startPage: 16,
+    endPage: 606,
+  },
+  "Build a Large Language Model (From Scratch)": {
+    file: "build-llm-from-scratch",
+    kind: "pdf",
+    startPage: 23,
+    endPage: 359,
+  },
+  "Building LLMs for Production": {
+    file: "building-llms-production",
+    kind: "pdf",
+    startPage: 20,
+    endPage: 544,
+  },
+  "Deep Learning": { file: "deep-learning", kind: "pdf", startPage: 17, endPage: 783 },
+  "Designing Machine Learning Systems": {
+    file: "designing-ml-systems",
+    kind: "pdf",
+    startPage: 18,
+    endPage: 458,
+  },
+  "Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow": {
+    file: "hands-on-ml",
+    kind: "pdf",
+    startPage: 21,
+    endPage: 1101,
+  },
+  "LLM Engineer's Handbook": {
+    file: "llm-engineers-handbook",
+    kind: "pdf",
+    startPage: 39,
+    endPage: 1550,
+  },
+  "Prompt Engineering for LLMs": {
+    file: "prompt-engineering-llms",
+    kind: "pdf",
+    startPage: 19,
+    endPage: 278,
+  },
 };
 
 const sectionCache = new Map<string, Promise<SourceSection[]>>();
@@ -46,9 +103,17 @@ function loadSections(courseTitle: string) {
 
   let pending = sectionCache.get(book.file);
   if (!pending) {
-    pending = readCache(book.file).then((text) =>
-      text ? parseSections({ kind: book.kind, text }) : [],
-    );
+    pending = readCache(book.file).then((text) => {
+      if (!text) return [];
+      if (book.startPage != null) {
+        return parseTechnicalBookSections(text, {
+          startPage: book.startPage,
+          endPage: book.endPage,
+          maxSections: 60,
+        });
+      }
+      return parseSections({ kind: book.kind, text });
+    });
     sectionCache.set(book.file, pending);
   }
   return pending;
