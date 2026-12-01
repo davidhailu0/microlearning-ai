@@ -29,6 +29,10 @@ import { bcCourse } from "./book-courses/build-your-own-blockchain";
 import { dbCourse } from "./book-courses/build-your-own-database";
 import { courseSteps } from "./book-courses/course-steps";
 import { bookCourseMetadata } from "./book-courses/book-course-metadata";
+import {
+  BUILD_YOUR_OWN_SOURCE_URL,
+  buildYourOwnSources,
+} from "./book-courses/build-your-own-sources";
 
 /**
  * Persists the hand-authored book courses.
@@ -302,6 +306,12 @@ async function persistOne(args: {
   sourceKind: "pdf" | "epub" | "text";
   sourceTitle: string;
   sourceAuthor: string;
+  sourceUrl?: string;
+  sourceSections?: {
+    index: number;
+    title: string;
+    text: string;
+  }[];
   cachedText?: string;
   wordCount?: number;
   charCount?: number;
@@ -352,6 +362,8 @@ async function persistOne(args: {
     sourceKind: args.sourceKind,
     sourceTitle: args.sourceTitle,
     sourceAuthor: args.sourceAuthor,
+    sourceUrl: args.sourceUrl,
+    sourceSections: args.sourceSections,
     wordCount: args.wordCount ?? (args.cachedText ? countWords(args.cachedText) : 0),
     charCount: args.charCount ?? args.cachedText?.length ?? 0,
     metadata,
@@ -377,10 +389,29 @@ type Book = {
   sourceKind: "pdf" | "epub" | "text";
   sourceTitle: string;
   sourceAuthor: string;
+  sourceUrl?: string;
+  sourceSections?: {
+    index: number;
+    title: string;
+    text: string;
+  }[];
   cache?: string;
   wordCount?: number;
   charCount?: number;
 };
+
+/**
+ * The Build Your Own courses cite the guide list they were distilled from.
+ * Return the source URL and the single section that every lesson cites.
+ */
+function buildYourOwnSource(courseTitle: string) {
+  const source = buildYourOwnSources.find((entry) => entry.courseTitle === courseTitle);
+  if (!source) return {};
+  return {
+    sourceUrl: BUILD_YOUR_OWN_SOURCE_URL,
+    sourceSections: [{ index: 0, title: source.sectionTitle, text: source.text }],
+  };
+}
 
 const books: Book[] = [
   {
@@ -441,6 +472,7 @@ const books: Book[] = [
     sourceKind: "text",
     sourceTitle: "Build Your Own Operating System",
     sourceAuthor: "CodeCrafters community",
+    ...buildYourOwnSource("Build Your Own Operating System"),
     wordCount: 45_000,
     charCount: 300_000,
   },
@@ -450,6 +482,7 @@ const books: Book[] = [
     sourceKind: "text",
     sourceTitle: "Build Your Own Neural Network",
     sourceAuthor: "CodeCrafters community",
+    ...buildYourOwnSource("Build Your Own Neural Network"),
     wordCount: 55_000,
     charCount: 350_000,
   },
@@ -459,6 +492,7 @@ const books: Book[] = [
     sourceKind: "text",
     sourceTitle: "Build Your Own Processor",
     sourceAuthor: "CodeCrafters community",
+    ...buildYourOwnSource("Build Your Own Processor"),
     wordCount: 40_000,
     charCount: 250_000,
   },
@@ -468,6 +502,7 @@ const books: Book[] = [
     sourceKind: "text",
     sourceTitle: "Build Your Own Programming Language",
     sourceAuthor: "CodeCrafters community",
+    ...buildYourOwnSource("Build Your Own Programming Language"),
     wordCount: 50_000,
     charCount: 350_000,
   },
@@ -477,6 +512,7 @@ const books: Book[] = [
     sourceKind: "text",
     sourceTitle: "Build Your Own Blockchain",
     sourceAuthor: "CodeCrafters community",
+    ...buildYourOwnSource("Build Your Own Blockchain"),
     wordCount: 45_000,
     charCount: 300_000,
   },
@@ -486,6 +522,7 @@ const books: Book[] = [
     sourceKind: "text",
     sourceTitle: "Build Your Own Database",
     sourceAuthor: "CodeCrafters community",
+    ...buildYourOwnSource("Build Your Own Database"),
     wordCount: 55_000,
     charCount: 400_000,
   },
@@ -518,6 +555,8 @@ async function main() {
       sourceKind: book.sourceKind,
       sourceTitle: book.sourceTitle,
       sourceAuthor: book.sourceAuthor,
+      sourceUrl: book.sourceUrl,
+      sourceSections: book.sourceSections,
       cachedText,
       wordCount: book.wordCount,
       charCount: book.charCount,

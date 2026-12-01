@@ -25,6 +25,130 @@ export type AuthoredLesson = {
   estimatedMinutes?: number;
 };
 
+/**
+ * Title-only edits for generated lessons whose source chunk starts mid-chapter
+ * and therefore has no heading to extract. Keyed like the full overrides below.
+ */
+export const aiBookLessonTitles: Record<string, Record<number, string>> = {
+  "ai-engineering": {
+    16: "Toxicity Benchmarks",
+    18: "Model APIs and Self-Hosting",
+    20: "Prompt Engineering",
+    22: "Prompt Optimization Tools",
+    27: "Planning with Foundation Models",
+    32: "LoRA Fine-Tuning",
+    37: "Synthetic Data Generation",
+  },
+  "hands-on-ml": {
+    7: "Classification Metrics",
+    16: "K-Means Clustering",
+    18: "Introduction to Artificial Neural Networks",
+    19: "MLP Hyperparameters",
+    22: "Activation Functions",
+    24: "Adaptive Learning Rates",
+    26: "TensorFlow Variables",
+    27: "Custom Loss Functions",
+    28: "TensorFlow Low-Level API",
+    29: "Custom Layers and Training Loops",
+    39: "Encoder–Decoder Networks",
+    53: "Backpropagation and Computation Graphs",
+  },
+  "llm-engineers-handbook": {
+    3: "Pipeline Tracking",
+    5: "Crawler Dispatch Layer",
+    11: "Document and Chunk Models",
+    12: "Embedding Model Wrapper",
+    13: "MinHash Deduplication",
+    14: "Instruction Dataset Formatting",
+    15: "Parameter-Efficient Fine-Tuning with LoRA",
+    16: "Preference Data Preparation",
+    18: "Direct Preference Optimization",
+    20: "ARES Evaluation Framework",
+    21: "KV Cache",
+    25: "SageMaker Inference Endpoint",
+    27: "Training versus Inference Pipelines",
+    30: "MongoDB and Qdrant Storage",
+    33: "Pipeline Orchestration with ZenML",
+  },
+  "build-llm-from-scratch": {
+    0: "Understanding Large Language Models",
+    7: "Causal Attention Weights",
+    11: "Next-Token Prediction with GPT",
+    19: "Instruction Fine-Tuning",
+    21: "Evaluating Instruction-Tuned Models",
+    23: "PyTorch Model Inference",
+    24: "PyTorch Tensors and Training",
+    25: "Training a BPE Tokenizer",
+    26: "Controlling Text Generation",
+    27: "LoRA Fine-Tuning",
+    28: "Evaluating LoRA Fine-Tuning",
+  },
+  "building-llms-production": {
+    8: "Chain Prompting",
+    11: "Dynamic Example Selection",
+    12: "Structured Output Parsing",
+    16: "Retrieval QA Chains",
+    17: "Vector Store Retrieval",
+    18: "Critiquing Model Responses",
+    23: "ReAct Agent Traces",
+    26: "Function Calling with Agents",
+    29: "Sentiment Analysis Prompts",
+  },
+  "designing-ml-systems": {
+    0: "Overview of Machine Learning Systems",
+    2: "Interpretability Trade-Offs",
+    6: "Declarative ML Systems",
+    29: "Retraining Requirements",
+    32: "Development Environments",
+  },
+  "prompt-engineering-llms": {
+    7: "Designing LLM Applications",
+    14: "Context Prioritization",
+    21: "Plug-In Concept Prompts",
+    23: "Partial Match Metrics",
+    24: "Evaluating LLM Applications",
+  },
+  "statistical-learning": {
+    2: "Statistical Learning Foundations",
+    3: "Bias-Variance Trade-Off",
+    5: "Reading the Auto Dataset",
+    7: "Linear Regression Summary",
+    25: "Shrinkage Methods",
+    19: "Logistic Regression Coefficients",
+    31: "Polynomial Regression",
+    34: "Decision Tree Splits",
+    35: "Tree-Based Methods",
+    37: "Support Vector Machines",
+    38: "SVM Loss Functions",
+    39: "Hidden Layers in Neural Networks",
+    40: "CNN Architectures",
+    41: "Recurrent Neural Networks",
+    43: "CIFAR Image Classification",
+    44: "Deep Learning for Time Series",
+  },
+};
+
+/**
+ * Module titles for groups whose five lessons cover several distinct topics.
+ * Keyed by book, then by the module's 0-based position.
+ */
+export const aiBookModuleTitles: Record<string, Record<number, string>> = {
+  "hands-on-ml": {
+    5: "TensorFlow and NumPy Basics",
+    6: "Embeddings and Convolutional Networks",
+    8: "Attention, Autoencoders, and GANs",
+    9: "Reinforcement Learning Environments",
+    10: "Scaling and Deploying TensorFlow Models",
+  },
+  "build-llm-from-scratch": {
+    1: "Self-Attention Mechanisms",
+  },
+  "deep-learning": {
+    6: "Sequence Models and Practical Methodology",
+    7: "Applications and Representation Learning",
+  },
+};
+
 export const aiBookLessonOverrides: Record<string, Record<number, AuthoredLesson>> = {
   "ai-engineering": {
     23: {
@@ -130,6 +254,483 @@ export const aiBookLessonOverrides: Record<string, Record<number, AuthoredLesson
   },
 
   "statistical-learning": {
+    56: {
+      title: "Lab: Multiple Testing",
+      objective:
+        "Control false discoveries when testing many hypotheses, and choose between family-wise error and false discovery rate procedures.",
+      hook: "Test enough hypotheses and some will look significant by chance alone.",
+      paragraphs: [
+        "Multiple testing is the problem of drawing many conclusions from one dataset. If each test uses a five percent threshold, roughly one in twenty true null hypotheses will be rejected by chance, and the chance of at least one false rejection grows with the number of tests. The family-wise error rate is the probability of at least one false rejection. Bonferroni controls it by testing each hypothesis at alpha divided by the number of tests, which is simple but conservative when many tests are correlated.",
+        "The false discovery rate takes a different view: among the hypotheses you reject, what fraction do you expect to be wrong? The Benjamini-Hochberg procedure sorts the significance values, compares each to a threshold that grows with its rank, and rejects the largest set that passes. It controls the false discovery rate under independence or positive dependence, and it usually finds more discoveries than Bonferroni when many effects are real.",
+        "The lab simulates many fund managers whose true mean return is zero, then applies both procedures. Under the global null, a family-wise method should almost never reject, while a false-discovery method may reject a few but keeps the expected proportion of false discoveries bounded. Choose family-wise control for confirmatory claims where any false positive is costly, and false-discovery control for exploratory screening where follow-up work can filter mistakes.",
+      ],
+      bullets: [
+        "Testing many hypotheses increases the chance of a false positive.",
+        "Family-wise error control bounds the chance of any false rejection.",
+        "Bonferroni divides the threshold by the number of tests.",
+        "Benjamini-Hochberg controls the expected fraction of false discoveries.",
+        "Use family-wise control for confirmation and false-discovery control for screening.",
+      ],
+      steps: [
+        {
+          title: "Simulate the null",
+          detail:
+            "Generate many samples whose true effect is zero, then compute a significance value for each one.",
+        },
+        {
+          title: "Apply Bonferroni",
+          detail:
+            "Divide the threshold by the number of tests and count how many hypotheses are rejected.",
+        },
+        {
+          title: "Apply Benjamini-Hochberg",
+          detail:
+            "Sort the significance values, compare each to its rank-based threshold, and reject the largest passing set.",
+        },
+        {
+          title: "Compare the procedures",
+          detail:
+            "Repeat the simulation and compare rejection counts and false discoveries for both methods.",
+        },
+      ],
+      takeaway:
+        "Multiple testing needs an explicit error criterion: Bonferroni controls the chance of any false rejection, while Benjamini-Hochberg controls the expected share of false discoveries.",
+      quiz: {
+        question: "What does the family-wise error rate measure?",
+        options: [
+          "The probability of at least one false rejection across all tests.",
+          "The expected fraction of rejected hypotheses that are false.",
+          "The number of tests performed.",
+          "The probability that every hypothesis is true.",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Family-wise error is an experiment-wide criterion: it bounds the chance that any true null is rejected.",
+      },
+      extraQuestions: [
+        {
+          question: "What does the Benjamini-Hochberg procedure control?",
+          options: [
+            "The expected fraction of false discoveries among the hypotheses it rejects.",
+            "The probability of at least one false rejection.",
+            "The number of hypotheses that are true.",
+            "The correlation between the tests.",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Benjamini-Hochberg controls the false discovery rate, which is the expected share of rejected hypotheses that are actually true nulls.",
+        },
+        {
+          question: "When is false discovery rate control more appropriate than family-wise control?",
+          options: [
+            "When screening many hypotheses and follow-up work can filter mistakes.",
+            "When a single false rejection would invalidate the study.",
+            "When only one hypothesis is tested.",
+            "When the data contain no null hypotheses.",
+          ],
+          correctIndex: 0,
+          explanation:
+            "False discovery rate control tolerates some false positives in exchange for more discoveries, which suits exploratory screening.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "Family-wise error rate",
+          back: "The probability of making at least one false rejection when testing a family of hypotheses.",
+        },
+        {
+          front: "False discovery rate",
+          back: "The expected proportion of rejected hypotheses that are actually true nulls.",
+        },
+        {
+          front: "Benjamini-Hochberg",
+          back: "A rank-based procedure that controls the false discovery rate by comparing sorted significance values to a growing threshold.",
+        },
+      ],
+      estimatedMinutes: 8,
+    },
+    5: {
+      title: "Exploring the Auto Dataset",
+      objective:
+        "Load and inspect a tabular dataset, distinguish variable types, and use summaries and plots to form modeling questions.",
+      hook: "Before you fit a model, you need to know what is actually in the table.",
+      paragraphs: [
+        "The Auto dataset has 397 rows and nine columns: mpg, cylinders, displacement, horsepower, weight, acceleration, year, origin, and name. Load it with pandas and start with shape, dtypes, head, and describe. Confirm that every column has the type you expect. Numeric codes such as cylinders and origin are categories when the analysis calls for groups, and year is a time index rather than a continuous feature.",
+        "Check missingness before plotting. Horsepower contains a handful of missing values, so counts and correlations will disagree depending on whether those rows are dropped. Then examine distributions and relationships: histograms for mpg, weight, and horsepower; boxplots of mpg by cylinders and origin; a scatterplot matrix or correlation matrix for the numeric variables. Correlation summarizes linear association, not causation, and it can miss non-linear relationships.",
+        "The goal of this stage is not a final model. It is a short list of questions the data can answer: which variables move with mpg, whether the relationship is linear, which groups differ, and which rows are unusual. Those questions decide the transformations, interactions, and validation design you use later.",
+      ],
+      bullets: [
+        "Inspect shape, dtypes, summary statistics, and missing values first.",
+        "Horsepower has missing values; decide explicitly whether to drop or impute.",
+        "Use histograms, boxplots, and scatterplots before relying on correlations.",
+        "Correlation measures linear association and is not causation.",
+        "Turn the exploration into concrete modeling questions.",
+      ],
+      steps: [
+        {
+          title: "Load and inspect",
+          detail:
+            "Read Auto.csv into a DataFrame and print shape, dtypes, head, and describe. Confirm that the row count and column names match the codebook.",
+        },
+        {
+          title: "Audit missingness",
+          detail:
+            "Count missing values per column and inspect the rows where horsepower is missing. Decide whether to drop them for a given analysis or impute, and record the choice.",
+        },
+        {
+          title: "Plot the distributions",
+          detail:
+            "Plot histograms of mpg, weight, and horsepower, and boxplots of mpg by cylinders and origin. Note skew, outliers, and group differences.",
+        },
+        {
+          title: "Write the questions",
+          detail:
+            "List three relationships worth modeling and one reason each could be non-linear or confounded. Use that list to choose the next analysis step.",
+        },
+      ],
+      takeaway:
+        "Exploration is a diagnostic step: confirm types and missingness, look at distributions and relationships, then turn what you see into modeling questions.",
+      quiz: {
+        question: "What should you check immediately after loading a tabular dataset?",
+        options: [
+          "Shape, dtypes, summary statistics, and missing values",
+          "The final test accuracy",
+          "The best hyperparameter grid",
+          "The p-value of every coefficient",
+        ],
+        correctIndex: 0,
+        explanation:
+          "You cannot interpret plots or models until you know the table's dimensions, column types, ranges, and missingness.",
+      },
+      extraQuestions: [
+        {
+          question: "Why can dropping rows with missing horsepower change your conclusions?",
+          options: [
+            "It changes the sample and may bias summaries and correlations",
+            "It makes every variable categorical",
+            "It guarantees a better model",
+            "It removes the need for a test set",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Missingness is not random by default. Dropping rows changes the distribution and can bias any statistic computed afterward.",
+        },
+        {
+          question: "A strong negative correlation between weight and mpg means what?",
+          options: [
+            "Heavier cars tend to have lower mpg, but causation is not established",
+            "Weight causes lower mpg with certainty",
+            "The relationship must be linear",
+            "The data has no outliers",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Correlation quantifies linear association. It does not prove causation and does not rule out non-linear structure or confounders.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "Auto dataset shape",
+          back: "397 rows and 9 columns covering mpg, cylinders, displacement, horsepower, weight, acceleration, year, origin, and name.",
+        },
+        {
+          front: "First inspection of a table",
+          back: "Check shape, dtypes, head, describe, and missing-value counts before plotting or modeling.",
+        },
+        {
+          front: "Correlation caveat",
+          back: "Correlation measures linear association; it is not causation and can miss non-linear relationships.",
+        },
+      ],
+    },
+    17: {
+      title: "Generalized Linear Models: Poisson Regression",
+      objective:
+        "Model count outcomes with a log link, include exposure as an offset, and check for overdispersion.",
+      hook: "Counts are not continuous measurements; their variance grows with their mean.",
+      paragraphs: [
+        "Generalized linear models extend linear regression to outcomes whose variance depends on the mean. Poisson regression models counts with a log link: log(E[y | x]) = beta0 + beta1 x1 + ... The fitted mean is exp(beta0 + beta1 x1 + ...), so coefficients act multiplicatively on the count. A one-unit increase in x multiplies the expected count by exp(beta).",
+        "Counts often come with exposure: riders per day, events per hour, failures per machine-year. Include log(exposure) as an offset with its coefficient fixed to one, so the model explains the rate rather than the raw count. Check overdispersion: Poisson assumes variance equals the mean. If the variance is much larger, use a quasi-Poisson or negative-binomial model and adjust inference.",
+        "Interpret coefficients on the rate scale, inspect deviance residuals, and validate with held-out counts. A significant coefficient is not enough: check predicted rates, dispersion, and whether the log link is plausible across the range of predictors. For the Bike data, weather and hour are strong predictors; working day is a candidate whose coefficient should be checked rather than assumed. The effect is multiplicative, not additive.",
+      ],
+      bullets: [
+        "Poisson regression uses a log link and models the expected count.",
+        "exp(beta) is a multiplicative change in the expected count.",
+        "Use log(exposure) as an offset when counts cover different time windows.",
+        "Poisson assumes variance equals the mean; check for overdispersion.",
+        "Inspect deviance residuals and validate on held-out counts.",
+      ],
+      takeaway:
+        "Poisson regression models counts multiplicatively on a log scale; include exposure as an offset and check dispersion before trusting the standard errors.",
+      quiz: {
+        question: "Which link function does Poisson regression use?",
+        options: [
+          "The logarithmic link function",
+          "The logit link function",
+          "The identity link function",
+          "The probit link function",
+        ],
+        correctIndex: 0,
+        explanation:
+          "The log link keeps the fitted mean positive and makes the model multiplicative on the count scale.",
+      },
+      extraQuestions: [
+        {
+          question: "A coefficient of 0.2 means what for a one-unit increase in the predictor?",
+          options: [
+            "The expected count multiplies by exp(0.2), about 1.22",
+            "The expected count increases by exactly 0.2",
+            "The probability increases by 0.2",
+            "The variance decreases by 0.2",
+          ],
+          correctIndex: 0,
+          explanation:
+            "On the log scale the coefficient is additive; exponentiating gives the multiplicative change in the expected count.",
+        },
+        {
+          question: "Why include log(exposure) as an offset?",
+          options: [
+            "To model the rate per unit of exposure rather than the raw count",
+            "To make the outcome categorical",
+            "To remove the intercept",
+            "To guarantee the model is linear",
+          ],
+          correctIndex: 0,
+          explanation:
+            "The offset accounts for different exposure windows so the coefficients describe rates, not counts.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "Poisson link function",
+          back: "log(E[y | x]) = linear predictor; the fitted mean is the exponential of the linear predictor.",
+        },
+        {
+          front: "Poisson coefficient",
+          back: "exp(beta) is the multiplicative change in the expected count for a one-unit increase in the predictor.",
+        },
+        {
+          front: "Overdispersion",
+          back: "Variance larger than the mean; Poisson standard errors are too small, so use quasi-Poisson or negative binomial.",
+        },
+      ],
+    },
+    44: {
+      title: "A Neural Network for Time Series",
+      objective:
+        "Build supervised windows from a time series, split by time, and evaluate forecasts against a naive baseline.",
+      hook: "Shuffling time-series rows leaks the future into the past.",
+      paragraphs: [
+        "Time-series data violates the random-split assumption. Split by time: train on the earliest observations, validate on the next block, and test on the final block. Shuffling rows leaks future information into the past and makes the test score optimistic. Standardize features using statistics from the training block only, then apply the same transform to validation and test.",
+        "Build supervised windows from the series: use lags 1 through L as inputs and the next value as the target. A simple MLP or RNN can learn the mapping; start with a small model and a lag window you can justify. The window length controls how much history the model sees. Too short and it misses long-term structure; too long and it overfits and increases computation.",
+        "Evaluate forecasts on the original scale with RMSE or MAE, and compare against a naive baseline that repeats the last value or the seasonal lag. Check residuals for autocorrelation; a model that leaves structure in the residuals is missing a lag or a trend. Report performance by horizon, because errors usually grow with the forecast distance.",
+      ],
+      bullets: [
+        "Split time series chronologically, never randomly.",
+        "Fit standardization on the training block and reuse it.",
+        "Use lagged values as inputs and the next value as the target.",
+        "Compare against a naive or seasonal baseline.",
+        "Report error by forecast horizon and inspect residual autocorrelation.",
+      ],
+      takeaway:
+        "A time-series model is only credible with a chronological split, leakage-free preprocessing, and a baseline that beats the naive forecast.",
+      quiz: {
+        question: "How should a time series be split for training and testing?",
+        options: [
+          "Chronologically: train on the past, test on the future",
+          "Randomly, to avoid bias",
+          "By sorting the target values",
+          "By putting every other row in the test set",
+        ],
+        correctIndex: 0,
+        explanation:
+          "A random split lets the model learn from future observations, which is impossible in deployment and inflates the score.",
+      },
+      extraQuestions: [
+        {
+          question: "What is data leakage in a time-series pipeline?",
+          options: [
+            "Using future information, or statistics computed on the full series, during training",
+            "Using too few layers",
+            "Reporting RMSE instead of accuracy",
+            "Standardizing the inputs",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Leakage occurs when the training process sees information that would not be available at prediction time, such as future values or full-sample scaling statistics.",
+        },
+        {
+          question: "Why compare with a naive forecast?",
+          options: [
+            "It sets a baseline that any useful model should beat",
+            "It eliminates the need for a test set",
+            "It proves the model is causal",
+            "It removes seasonality",
+          ],
+          correctIndex: 0,
+          explanation:
+            "A model that cannot beat 'repeat the last value' is not adding value, regardless of how complex it is.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "Chronological split",
+          back: "Train on the earliest data, validate on the next block, and test on the final block; never shuffle time-series rows.",
+        },
+        {
+          front: "Lag window",
+          back: "The number of past observations used as inputs to predict the next value; it controls how much history the model sees.",
+        },
+        {
+          front: "Forecast baseline",
+          back: "A naive forecast (last value or seasonal lag) that a useful model must beat on held-out data.",
+        },
+      ],
+    },
+    47: {
+      title: "Survival Analysis Lab: Cox Models and Censoring",
+      objective:
+        "Fit a Cox proportional-hazards model, interpret hazard ratios, and handle censored observations correctly.",
+      hook: "Censoring is information, not missing data.",
+      paragraphs: [
+        "Survival data records time until an event, but some observations are censored: the event has not happened by the end of follow-up. Censoring is not missing data; it carries the information that the subject survived at least that long. Dropping censored rows biases the estimate, often severely, because the longest-surviving subjects disappear from the sample.",
+        "The Cox proportional-hazards model relates covariates to the hazard: h(t | x) = h0(t) exp(beta x). The baseline hazard h0(t) is left unspecified; coefficients are estimated from the order of events. exp(beta) is a hazard ratio: values above one mean higher hazard, values below one mean lower hazard, at every time point if the proportional-hazards assumption holds.",
+        "Fit the model, inspect hazard ratios and confidence intervals, and check the proportional-hazards assumption with scaled Schoenfeld residuals. Use concordance to summarize discrimination. In the lab, a call-center simulation shows how censoring arises when customers hang up before being served; the same tools apply to churn, equipment failure, and time-to-conversion.",
+      ],
+      bullets: [
+        "Censored observations survived at least until their last follow-up.",
+        "The Cox model estimates hazard ratios without specifying the baseline hazard.",
+        "A hazard ratio above one means higher risk at any given time.",
+        "Check proportional hazards with Schoenfeld residuals.",
+        "Concordance measures how well the model ranks survival times.",
+      ],
+      takeaway:
+        "Cox regression compares hazards multiplicatively, uses censored observations correctly, and depends on the proportional-hazards assumption.",
+      quiz: {
+        question: "What does a censored observation mean in survival analysis?",
+        options: [
+          "The event has not occurred by the end of follow-up",
+          "The measurement is missing at random",
+          "The subject was removed for being an outlier",
+          "The event occurred exactly at time zero",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Censoring means we know the subject survived at least until the censoring time, but we do not observe the event itself.",
+      },
+      extraQuestions: [
+        {
+          question: "A hazard ratio of 0.7 for a treatment means what?",
+          options: [
+            "The treatment is associated with a 30% lower hazard at any given time",
+            "The treatment reduces survival time by 30%",
+            "The treatment has no effect",
+            "The baseline hazard is 0.7",
+          ],
+          correctIndex: 0,
+          explanation:
+            "A hazard ratio below one indicates lower hazard; 0.7 corresponds to a 30% reduction under the proportional-hazards model.",
+        },
+        {
+          question: "What does the proportional-hazards assumption require?",
+          options: [
+            "The hazard ratio between groups is constant over time",
+            "The baseline hazard is exponential",
+            "There is no censoring",
+            "All covariates are binary",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Cox regression assumes covariate effects multiply the baseline hazard by a constant factor at every time point.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "Censoring",
+          back: "The event is not observed by the end of follow-up; the subject is known to have survived at least until that time.",
+        },
+        {
+          front: "Hazard ratio",
+          back: "exp(beta) in a Cox model; above one means higher hazard, below one means lower hazard.",
+        },
+        {
+          front: "Proportional hazards",
+          back: "The assumption that hazard ratios are constant over time; check it with scaled Schoenfeld residuals.",
+        },
+      ],
+    },
+    48: {
+      title: "Principal Components Analysis",
+      objective:
+        "Explain what principal components optimize, how scaling changes them, and how to choose the number of components.",
+      hook: "PCA finds the directions where the data varies most, not the directions that predict the outcome.",
+      paragraphs: [
+        "Principal components analysis finds orthogonal directions that maximize variance. The first loading vector solves max Var(X phi) subject to ||phi|| = 1. Projecting the centered data onto phi gives the scores. The second component is the best direction orthogonal to the first, and so on. Each component is a linear combination of the original features.",
+        "PCA is sensitive to scale. Standardize features when they use different units; otherwise the variable with the largest variance dominates. The share of variance explained by each component comes from the eigenvalues. A scree plot shows where additional components stop buying much. Retain enough components to reach a target share, or use cross-validation for a downstream task.",
+        "Loadings describe directions in feature space; scores describe where observations sit on those directions. A biplot overlays both. PCA is unsupervised: it does not use the outcome, so a component that explains little variance can still be predictive. Use it for visualization, denoising, or compression, and validate the choice on held-out data.",
+      ],
+      bullets: [
+        "The first component maximizes projected variance.",
+        "Components are orthogonal and ordered by variance explained.",
+        "Standardize features when their units differ.",
+        "Loadings define directions; scores place observations on them.",
+        "PCA is unsupervised, so variance is not the same as predictive value.",
+      ],
+      takeaway:
+        "PCA compresses variance into orthogonal components; scaling and the number of components are modeling choices that need validation.",
+      quiz: {
+        question: "What does the first principal component maximize?",
+        options: [
+          "The variance of the projected data",
+          "The correlation with the outcome",
+          "The number of features retained",
+          "The classification accuracy",
+        ],
+        correctIndex: 0,
+        explanation:
+          "PCA is unsupervised: the first loading vector is the unit direction along which the projected data has the largest variance.",
+      },
+      extraQuestions: [
+        {
+          question: "Why standardize features before PCA?",
+          options: [
+            "To stop variables with large units from dominating the variance",
+            "To make the components non-linear",
+            "To use the outcome in the fit",
+            "To guarantee the first component predicts well",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Without scaling, a variable measured in large units can have a huge variance and determine the first component regardless of its importance.",
+        },
+        {
+          question: "A component explains little variance. What follows?",
+          options: [
+            "It may still be useful for prediction, because PCA ignores the outcome",
+            "It cannot contain any information",
+            "It must be the first component",
+            "The data must be linear",
+          ],
+          correctIndex: 0,
+          explanation:
+            "PCA orders directions by variance, not by relevance to a target. A low-variance direction can still separate classes.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "Principal component",
+          back: "A unit direction in feature space along which the projected data has maximal variance, orthogonal to the previous components.",
+        },
+        {
+          front: "Loading vs score",
+          back: "Loadings define a component's direction; scores are the projected coordinates of each observation on that component.",
+        },
+        {
+          front: "Scree plot",
+          back: "A plot of variance explained by component index, used to decide how many components to retain.",
+        },
+      ],
+    },
     13: {
       title: "Logistic Regression: Probabilities, Boundaries, and Interpretation",
       objective:
@@ -334,6 +935,873 @@ export const aiBookLessonOverrides: Record<string, Record<number, AuthoredLesson
   },
 
   "build-llm-from-scratch": {
+    28: {
+      title: "Evaluating LoRA Fine-Tuning",
+      objective:
+        "Evaluate a LoRA adapter against the frozen base model, verify that it changed only the adapter weights, and package it for reproducible inference.",
+      hook: "A LoRA adapter is only useful if it improves held-out behavior without quietly breaking what the base model already did.",
+      paragraphs: [
+        "Evaluating a LoRA adapter means comparing the adapted model with the frozen base model on the same held-out examples. Measure the task metric, not just training loss, and report results by category so a gain on one prompt type does not hide a regression on another. When full fine-tuning is affordable, include it as a ceiling: an adapter that closes most of the gap at a fraction of the cost is a good result.",
+        "Check the mechanics as well as the score. Before training, the adapter should behave like the base model because one low-rank matrix starts at zero. After training, confirm that only the adapter weights changed and that validation performance improved without collapsing on paraphrases or edge cases. A model that memorizes the training template can look strong on the training set and fail on a simple rewording.",
+        "Save the adapter with the information needed to reload it: the base model, rank, scaling factor, and the layers that were adapted. Test both deployment paths if you plan to merge the adapter: the merged model and the base-plus-adapter model should produce the same outputs within numerical tolerance. Record the evaluation set and the comparison so the result can be reproduced later.",
+      ],
+      bullets: [
+        "Compare the adapter with the frozen base model on held-out data.",
+        "Use task metrics and per-category results, not training loss alone.",
+        "Confirm that only adapter weights changed during training.",
+        "Test paraphrases and edge cases to catch template overfitting.",
+        "Record the base model, rank, alpha, and adapted layers with the adapter.",
+      ],
+      steps: [
+        {
+          title: "Freeze a baseline",
+          detail:
+            "Score the base model on the held-out set before training so every later comparison uses the same examples and metric.",
+        },
+        {
+          title: "Train the adapter",
+          detail:
+            "Fine-tune only the low-rank matrices, then confirm that the base weights are unchanged and validation performance improved.",
+        },
+        {
+          title: "Compare variants",
+          detail:
+            "Evaluate the adapter, the base model, and full fine-tuning if available. Break the results down by task category.",
+        },
+        {
+          title: "Package and verify",
+          detail:
+            "Save the adapter metadata and test that merging it into the base weights reproduces the unmerged outputs.",
+        },
+      ],
+      takeaway:
+        "A LoRA evaluation compares the adapter with the frozen base on held-out tasks, checks that only the adapter changed, and records enough metadata to reproduce the result.",
+      quiz: {
+        question: "What is the right baseline for evaluating a LoRA adapter?",
+        options: [
+          "The frozen base model scored on the same held-out examples.",
+          "The adapter's training loss on the last epoch.",
+          "A different model evaluated on a different dataset.",
+          "The number of trainable parameters in the adapter.",
+        ],
+        correctIndex: 0,
+        explanation:
+          "The base model is the control. Using the same examples and metric shows what the adapter actually changed.",
+      },
+      extraQuestions: [
+        {
+          question: "Why should the adapter behave like the base model before training?",
+          options: [
+            "One low-rank matrix starts at zero, so the initial update is a no-op.",
+            "The base model is deleted during training.",
+            "The adapter cannot change the output until it is merged.",
+            "Training always increases the rank automatically.",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Zero-initializing one adapter matrix makes the initial product zero, so training starts from the pretrained behavior.",
+        },
+        {
+          question: "What should be stored with a trained LoRA adapter?",
+          options: [
+            "The base model, rank, alpha, and the adapted layers",
+            "Only the final training loss",
+            "Only the random seed",
+            "Only the number of epochs",
+          ],
+          correctIndex: 0,
+          explanation:
+            "The adapter is meaningless without the base weights and the configuration that says how to attach it.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "LoRA evaluation baseline",
+          back: "Score the frozen base model on the same held-out examples before comparing the adapter's task metrics.",
+        },
+        {
+          front: "Adapter checkpoint metadata",
+          back: "The base model, rank, alpha, and adapted layers needed to reload or merge a LoRA adapter reproducibly.",
+        },
+        {
+          front: "Merge parity check",
+          back: "After folding the adapter into the base weights, confirm the merged model matches the base-plus-adapter outputs.",
+        },
+      ],
+      estimatedMinutes: 8,
+    },
+    17: {
+      title: "Fine-Tuning the Model on Supervised Data",
+      objective:
+        "Adapt a pretrained language model to a labeled task with a supervised training loop, and evaluate it without leaking test data.",
+      hook: "Pretraining learns language; supervised fine-tuning teaches the model what your task actually wants.",
+      paragraphs: [
+        "Supervised fine-tuning continues training a pretrained model on labeled examples. For classification, the model's output head is replaced with one that produces a score per class, and the loss compares those scores with the correct labels. The rest of the network can be frozen, partially unfrozen, or updated end to end. Updating every weight gives the most flexibility but costs the most memory; freezing the early layers is a common compromise when the labeled dataset is small.",
+        "The data pipeline matters as much as the model. Split the labeled data into training, validation, and test sets before any tuning. Tokenize each example with the same tokenizer used during pretraining, pad or truncate to a fixed length, and build batches that preserve the labels. During training, compute the loss, backpropagate, and update the optimizer; after each epoch, measure loss and accuracy on the validation split. A widening gap between falling training loss and rising validation loss is the signal to stop or regularize.",
+        "Save the trained weights together with the configuration and tokenizer so inference reproduces the training setup. Evaluate once on the held-out test set, and report per-class results when the classes are imbalanced. Do not choose hyperparameters by repeatedly checking test accuracy; that turns the test set into another validation set and makes the final estimate optimistic.",
+      ],
+      bullets: [
+        "Supervised fine-tuning adapts pretrained weights to labeled task data.",
+        "Replace the output head when the number of classes changes.",
+        "Split data before tuning and keep the test set untouched.",
+        "Monitor validation loss and accuracy to detect overfitting.",
+        "Save weights, configuration, and tokenizer for reproducible inference.",
+      ],
+      steps: [
+        {
+          title: "Prepare labeled splits",
+          detail:
+            "Create training, validation, and test sets before tuning, then tokenize and batch each split with the pretraining tokenizer.",
+        },
+        {
+          title: "Attach a task head",
+          detail:
+            "Replace the language-model output layer with a classification head sized to the label set, and decide which pretrained layers to freeze.",
+        },
+        {
+          title: "Run the training loop",
+          detail:
+            "For each batch, compute the loss, backpropagate, and step the optimizer. Evaluate validation loss and accuracy after every epoch.",
+        },
+        {
+          title: "Save and test once",
+          detail:
+            "Save the weights, configuration, and tokenizer. Report final test metrics only after all model selection is finished.",
+        },
+      ],
+      takeaway:
+        "Supervised fine-tuning turns a pretrained model into a task model by training a task head and selected layers on clean, labeled splits while holding the test set back.",
+      quiz: {
+        question:
+          "What usually changes when a pretrained language model is fine-tuned for classification?",
+        options: [
+          "The output head is replaced with one that predicts the task's classes.",
+          "The tokenizer is discarded and replaced with random tokens.",
+          "The model is trained without any labels.",
+          "The context window is reduced to a single token.",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Classification needs one score per class, so the language-model head is replaced and trained on labeled examples.",
+      },
+      extraQuestions: [
+        {
+          question: "Why keep a validation split during supervised fine-tuning?",
+          options: [
+            "To detect overfitting while tuning hyperparameters and training length.",
+            "To increase the number of training examples",
+            "To replace the need for a test set",
+            "To make the tokenizer smaller",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Validation performance shows how the model behaves on unseen examples and signals when training should stop.",
+        },
+        {
+          question: "What should be saved for reproducible inference after fine-tuning?",
+          options: [
+            "The trained weights, configuration, and tokenizer.",
+            "Only the training loss curve",
+            "Only the random seed",
+            "Only the number of epochs",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Inference must use the same weights, architecture settings, and tokenizer that produced the training examples.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "Supervised fine-tuning",
+          back: "Continue training a pretrained model on labeled examples so its weights and task head fit a specific objective.",
+        },
+        {
+          front: "Classification head",
+          back: "The output layer that produces one score per class; it replaces the language-model head during classification fine-tuning.",
+        },
+        {
+          front: "Validation monitoring",
+          back: "Compare validation loss and accuracy with training metrics to detect overfitting and decide when to stop.",
+        },
+      ],
+      estimatedMinutes: 9,
+    },
+    21: {
+      title: "Evaluating Instruction-Tuned Models",
+      objective:
+        "Design an evaluation that measures whether an instruction-tuned model follows instructions, generalizes beyond its training templates, and avoids regressions.",
+      hook: "A lower training loss does not prove that the model follows the instructions you actually care about.",
+      paragraphs: [
+        "Instruction tuning changes the model's behavior, so evaluation must test behavior rather than only next-token loss. Build a held-out set of instructions that covers the task types, input lengths, and edge cases the model will see in use. Include examples with missing information, ambiguous wording, and requests the model should refuse. Keep this set separate from the instruction data used for training.",
+        "Score each response against a rubric: does it follow the requested format, answer the actual question, use the provided context, and avoid unsupported claims? Exact-match checks work for tasks with one correct string, while human review or a judge model is needed for open-ended answers. Compare the tuned model with the base model and with earlier checkpoints on the same set. Report results by category so a gain on one task does not hide a regression on another.",
+        "Watch for overfitting to the training templates. A model can learn the surface pattern of the instructions and still fail when the wording changes. Evaluate paraphrases and out-of-distribution requests, inspect failure examples, and check for verbosity, repetition, and unsafe completions. A small, carefully reviewed evaluation set is more informative than a large set of unchecked prompts.",
+      ],
+      bullets: [
+        "Evaluate instruction following on held-out instructions, not training loss alone.",
+        "Cover task types, edge cases, ambiguity, and refusal cases.",
+        "Use rubrics and per-category scores for open-ended responses.",
+        "Compare against the base model and earlier checkpoints.",
+        "Test paraphrases to catch overfitting to training templates.",
+      ],
+      steps: [
+        {
+          title: "Collect held-out instructions",
+          detail:
+            "Write prompts for each task category plus ambiguous, incomplete, and refusal cases. Keep them out of the fine-tuning data.",
+        },
+        {
+          title: "Define the rubric",
+          detail:
+            "List the criteria a good response must meet, such as format, correctness, grounding in the provided context, and safety.",
+        },
+        {
+          title: "Score and compare",
+          detail:
+            "Run the base model, the tuned model, and earlier checkpoints on the same prompts. Record scores by category.",
+        },
+        {
+          title: "Inspect failures",
+          detail:
+            "Read the lowest-scoring responses, group the failure modes, and decide whether the next iteration needs data, training, or prompt changes.",
+        },
+      ],
+      takeaway:
+        "Instruction-tuning evaluation is a behavioral test: use held-out, varied instructions, score against explicit criteria, and compare per category with the base model.",
+      quiz: {
+        question: "What should a held-out instruction evaluation set include?",
+        options: [
+          "Representative tasks plus edge cases, ambiguous requests, and refusal cases.",
+          "Only prompts copied from the fine-tuning data",
+          "Only questions with a single-word answer",
+          "Only prompts that the tuned model already answers correctly",
+        ],
+        correctIndex: 0,
+        explanation:
+          "A useful evaluation set covers the range of real requests, including the cases where instruction following is hard.",
+      },
+      extraQuestions: [
+        {
+          question: "Why compare an instruction-tuned model with its base model?",
+          options: [
+            "To isolate the effect of tuning and detect regressions on tasks the base model handled.",
+            "To make the evaluation set smaller",
+            "To avoid writing a rubric",
+            "To remove the need for held-out prompts",
+          ],
+          correctIndex: 0,
+          explanation:
+            "The base model is a control. Comparing both models on the same prompts shows what tuning improved and what it broke.",
+        },
+        {
+          question: "What does a low training loss fail to guarantee?",
+          options: [
+            "That the model generalizes to new instructions and follows them correctly.",
+            "That the optimizer ran",
+            "That the training data was tokenized",
+            "That the model has parameters",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Low loss can reflect memorization of training templates. Behavioral evaluation on held-out instructions is the real test.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "Instruction-following evaluation",
+          back: "Testing whether a model performs the requested task, format, and constraints on prompts it did not train on.",
+        },
+        {
+          front: "Held-out instruction set",
+          back: "Prompts kept separate from fine-tuning data and used to measure generalization across task types and edge cases.",
+        },
+        {
+          front: "Regression comparison",
+          back: "Run the base model and the tuned model on the same prompts to see what improved and what got worse.",
+        },
+      ],
+      estimatedMinutes: 9,
+    },
+    26: {
+      title: "Controlling Text Generation",
+      objective:
+        "Explain how temperature, top-k, and top-p shape sampling, and how to choose deterministic or diverse decoding for a task.",
+      hook: "The same model can sound focused or chaotic depending on how its next-token probabilities are sampled.",
+      paragraphs: [
+        "A language model produces a probability for every token in its vocabulary. Greedy decoding always takes the most likely token, which is predictable but can repeat itself. Sampling draws from the distribution instead, so the same prompt can produce different continuations. Temperature rescales the logits before the softmax: a low temperature sharpens the distribution toward the top token, while a high temperature flattens it and gives unlikely tokens more chance.",
+        "Top-k and top-p truncate the candidate set before sampling. Top-k keeps the k most likely tokens and discards the rest. Top-p, also called nucleus sampling, keeps the smallest set of tokens whose cumulative probability reaches p, so the candidate count adapts to how confident the model is. Both remove the long tail of improbable tokens; the right cutoff depends on the model and the task. Creative writing often benefits from a moderate temperature and a wide nucleus, while extraction and code generation usually want a narrow set.",
+        "To force deterministic output, use greedy decoding or top-k equal to one and disable temperature scaling. Determinism can still vary across hardware, library versions, and batch shapes, so verify repeated runs if exact reproducibility matters. Evaluate decoding settings on task-specific examples rather than assuming that a lower temperature is always better: too low can make responses repetitive, and too high can produce incoherent text.",
+      ],
+      bullets: [
+        "Greedy decoding takes the most likely token and is predictable.",
+        "Temperature sharpens or flattens the next-token distribution.",
+        "Top-k keeps a fixed number of candidates; top-p keeps a probability mass.",
+        "Lower temperature and narrower truncation reduce diversity.",
+        "Verify determinism across runs when exact reproducibility matters.",
+      ],
+      steps: [
+        {
+          title: "Start with greedy decoding",
+          detail:
+            "Generate the same prompt several times with greedy decoding and note repetition or truncation. This is the deterministic baseline.",
+        },
+        {
+          title: "Add temperature",
+          detail:
+            "Run the prompt at a low, medium, and high temperature. Compare coherence, diversity, and how often the output follows the instruction.",
+        },
+        {
+          title: "Truncate the tail",
+          detail:
+            "Try top-k and top-p at several cutoffs with the same prompt. Record which setting removes nonsense without flattening useful variation.",
+        },
+        {
+          title: "Choose for the task",
+          detail:
+            "Pick the setting that meets the task's need for consistency or variety, then verify it on a small set of representative prompts.",
+        },
+      ],
+      takeaway:
+        "Temperature controls how sharply the model favors likely tokens, while top-k and top-p cut the tail; choose them from the task's need for consistency or diversity.",
+      quiz: {
+        question: "What does lowering the temperature do to next-token sampling?",
+        options: [
+          "It sharpens the distribution toward the most likely tokens.",
+          "It makes every token equally likely.",
+          "It removes the need for a vocabulary.",
+          "It increases the context window.",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Dividing logits by a smaller temperature increases the gap between high and low probabilities, so likely tokens dominate.",
+      },
+      extraQuestions: [
+        {
+          question: "How does top-p differ from top-k?",
+          options: [
+            "Top-p keeps the smallest set whose cumulative probability reaches a threshold; top-k keeps a fixed count.",
+            "Top-p keeps a fixed count; top-k keeps a probability mass.",
+            "Top-p only works with greedy decoding.",
+            "Top-p changes the model's weights.",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Top-k uses a fixed candidate count, while top-p adapts the count to the shape of the probability distribution.",
+        },
+        {
+          question: "Which setting is the simplest way to force deterministic generation?",
+          options: [
+            "Greedy decoding or top-k equal to one with no temperature scaling.",
+            "A high temperature with top-p disabled",
+            "Sampling from the full vocabulary",
+            "Increasing the number of output tokens",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Deterministic decoding removes randomness by always taking the highest-probability token or a single candidate.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "Sampling temperature",
+          back: "A scale applied to logits before softmax; lower values sharpen the distribution, higher values flatten it.",
+        },
+        {
+          front: "Top-k truncation",
+          back: "Keep the k most likely tokens and sample from them, discarding the rest of the vocabulary.",
+        },
+        {
+          front: "Top-p nucleus",
+          back: "Keep the smallest set of tokens whose cumulative probability reaches p, then sample from that set.",
+        },
+      ],
+      estimatedMinutes: 8,
+    },
+    27: {
+      title: "LoRA Fine-Tuning",
+      objective:
+        "Explain how low-rank adapters reduce the cost of fine-tuning, how rank and alpha affect capacity, and how to apply and merge them.",
+      hook: "LoRA fine-tunes a small pair of matrices instead of rewriting the whole model.",
+      paragraphs: [
+        "Low-rank adaptation freezes the pretrained weight matrix and learns a low-rank update beside it. For a weight matrix W, LoRA adds two smaller matrices A and B, and the layer computes the original product plus a scaled product of B and A. Only A and B receive gradients, so the optimizer state and checkpoint shrink dramatically. The rank r controls how much new capacity the adapter has: a small rank is cheap but may underfit, while a rank close to the full dimension approaches ordinary fine-tuning.",
+        "The scaling factor alpha divided by r controls the size of the adapter's contribution. A common starting point initializes one matrix randomly and the other at zero, so the adapter begins as a no-op and training starts from the pretrained behavior. Adapters are usually attached to the attention projections and sometimes to other linear layers. The choice of which layers to adapt is a design decision: more layers add capacity and cost.",
+        "After training, the adapter can be kept separate and swapped at inference, or merged into the base weights to remove the extra computation. Merging is convenient for deployment but loses the ability to switch adapters. Evaluate the adapted model on held-out tasks and compare it with full fine-tuning and with the frozen base model. LoRA reduces memory and storage, but it does not remove the need for clean data or a careful evaluation.",
+      ],
+      bullets: [
+        "LoRA freezes the base weights and trains low-rank adapter matrices.",
+        "Rank controls adapter capacity; alpha scales its contribution.",
+        "Initializing one adapter matrix at zero makes the adapter a no-op at the start.",
+        "Adapters can be attached to attention and other linear layers.",
+        "Merging the adapter into the base weights simplifies deployment.",
+      ],
+      steps: [
+        {
+          title: "Freeze the base model",
+          detail:
+            "Disable gradients for the pretrained weights so only the adapter parameters are trained and stored.",
+        },
+        {
+          title: "Add the adapter",
+          detail:
+            "Attach low-rank matrices to the chosen linear layers. Initialize one matrix randomly and the other at zero so the initial output matches the base model.",
+        },
+        {
+          title: "Train and monitor",
+          detail:
+            "Fine-tune on the task data while tracking validation performance. Compare several ranks and scaling values if capacity is uncertain.",
+        },
+        {
+          title: "Merge or swap",
+          detail:
+            "Keep the adapter separate for flexible deployment, or merge it into the base weights when the extra computation must disappear.",
+        },
+      ],
+      takeaway:
+        "LoRA trains small low-rank adapters beside frozen weights, trading some capacity for much lower memory and storage cost.",
+      quiz: {
+        question: "What does LoRA train during fine-tuning?",
+        options: [
+          "Small low-rank adapter matrices while the pretrained weights stay frozen.",
+          "Every weight in the model from scratch",
+          "Only the tokenizer vocabulary",
+          "Only the output bias",
+        ],
+        correctIndex: 0,
+        explanation:
+          "LoRA keeps the base weights fixed and learns a low-rank update, which sharply reduces the number of trainable parameters.",
+      },
+      extraQuestions: [
+        {
+          question: "Why initialize one of the adapter matrices to zero?",
+          options: [
+            "So the adapter starts as a no-op and the model begins from its pretrained behavior.",
+            "To make the adapter impossible to train",
+            "To increase the rank automatically",
+            "To remove the need for a learning rate",
+          ],
+          correctIndex: 0,
+          explanation:
+            "A zero matrix makes the adapter's initial contribution zero, so training starts from the base model rather than a random perturbation.",
+        },
+        {
+          question: "What does the adapter rank control?",
+          options: [
+            "The capacity and parameter count of the low-rank update.",
+            "The number of layers in the base model",
+            "The tokenizer's vocabulary size",
+            "The size of the training dataset",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Rank sets the inner dimension of the two adapter matrices, which determines how much new capacity they can represent.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "LoRA adapter",
+          back: "A pair of low-rank matrices added beside a frozen weight matrix; only the adapter parameters are trained.",
+        },
+        {
+          front: "Rank and alpha",
+          back: "Rank sets adapter capacity; alpha scales the adapter's contribution relative to the frozen weights.",
+        },
+        {
+          front: "Merging an adapter",
+          back: "Fold the trained low-rank update into the base weights for inference, removing the adapter's extra computation.",
+        },
+      ],
+      estimatedMinutes: 9,
+    },
+    25: {
+      title: "Training a BPE Tokenizer",
+      objective:
+        "Explain how byte pair encoding learns merges, how encoding applies them, and why vocabulary size is a design choice.",
+      hook: "BPE learns a vocabulary by repeatedly merging the most frequent pair of symbols.",
+      paragraphs: [
+        "Byte pair encoding starts with a small alphabet, often individual bytes or characters. It scans the training corpus, counts adjacent symbol pairs, and merges the most frequent pair into a new symbol. The merge is added to an ordered list, and the process repeats until the vocabulary reaches the target size. Each merge shortens the sequence and creates a token that represents a frequent substring.",
+        "Encoding applies the learned merges in the same order they were learned. Start with the raw symbols, find the lowest-ranked merge whose pair appears, apply it, and continue. The order matters: a later merge can only operate on symbols produced by earlier merges. Decoding is simpler: concatenate the token strings and decode the underlying bytes. Special tokens such as end-of-text are added to the vocabulary but are not produced by merges.",
+        "Vocabulary size trades off sequence length against embedding size. A larger vocabulary represents common words and subwords in fewer tokens, which shortens sequences and speeds up attention, but it increases the embedding matrix and can under-train rare tokens. A smaller vocabulary keeps the embedding table manageable but produces longer sequences. Evaluate the choice on the actual corpus and language mix, not just on English text.",
+      ],
+      bullets: [
+        "BPE starts from bytes or characters and learns merges from pair frequencies.",
+        "Merges are applied in the order they were learned.",
+        "Decoding concatenates token strings and maps them back to bytes.",
+        "Special tokens are added to the vocabulary but are not merge results.",
+        "Vocabulary size trades sequence length against embedding size.",
+      ],
+      steps: [
+        {
+          title: "Start from symbols",
+          detail:
+            "Encode the corpus as bytes or characters and count adjacent pairs. Confirm that the initial vocabulary covers every symbol in the corpus.",
+        },
+        {
+          title: "Learn a merge",
+          detail:
+            "Find the most frequent adjacent pair, assign it a new token ID, and replace every occurrence in the corpus. Append the merge rule to an ordered list.",
+        },
+        {
+          title: "Repeat to the target size",
+          detail:
+            "Repeat the count-and-merge step until the vocabulary reaches the chosen size. Record each merge and the corpus length after it.",
+        },
+        {
+          title: "Encode new text",
+          detail:
+            "Apply the merge rules in order to a held-out sentence. Compare the token count with a character-level encoding.",
+        },
+        {
+          title: "Decode and verify",
+          detail:
+            "Concatenate the token strings, map back to bytes, and confirm the decoded text matches the input exactly.",
+        },
+      ],
+      takeaway:
+        "BPE learns an ordered list of frequent-pair merges; encoding applies those merges in order, and vocabulary size controls the trade-off between sequence length and embedding size.",
+      quiz: {
+        question: "What does a BPE training step merge?",
+        options: [
+          "The most frequent adjacent pair of symbols",
+          "The rarest token in the vocabulary",
+          "Two complete sentences",
+          "The longest word in the corpus",
+        ],
+        correctIndex: 0,
+        explanation:
+          "BPE counts adjacent symbol pairs and merges the most frequent one, adding the result to the vocabulary.",
+      },
+      extraQuestions: [
+        {
+          question: "Why must encoding apply merges in the order they were learned?",
+          options: [
+            "Later merges depend on symbols created by earlier merges",
+            "The order changes the meaning of the text",
+            "It reduces the vocabulary size",
+            "It removes the need for special tokens",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Each merge can only combine symbols that exist at that point, so the learned order defines which tokens can be formed.",
+        },
+        {
+          question: "What is the main trade-off when increasing vocabulary size?",
+          options: [
+            "Shorter sequences but a larger embedding matrix and rarer-token updates",
+            "Longer sequences but fewer parameters",
+            "Better decoding with no cost",
+            "No effect on training",
+          ],
+          correctIndex: 0,
+          explanation:
+            "A larger vocabulary compresses common text into fewer tokens, but the embedding table grows and rare tokens receive fewer gradient updates.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "BPE merge rule",
+          back: "A learned pair of adjacent symbols replaced by a new token, applied in the order the merge was learned.",
+        },
+        {
+          front: "BPE decoding",
+          back: "Concatenate the token strings and map the bytes back to text; no inverse merge search is needed.",
+        },
+        {
+          front: "Vocabulary-size trade-off",
+          back: "Larger vocabularies shorten sequences but grow the embedding table and under-train rare tokens.",
+        },
+      ],
+    },
+    4: {
+      title: "Token and Positional Embeddings",
+      objective:
+        "Explain how token IDs become vectors, why position information must be added, and how to verify the embedding shapes in a GPT input pipeline.",
+      hook: "A token ID is just an index; the model learns what that index should mean.",
+      paragraphs: [
+        "A token ID is an integer index into a vocabulary, not a vector. The embedding layer is a learned lookup table with one row per vocabulary entry. `torch.nn.Embedding(vocab_size, output_dim)` maps a batch of IDs shaped (batch, tokens) to (batch, tokens, output_dim). With a vocabulary of 50,257 and an output dimension of 256, every token becomes a 256-dimensional vector. Those weights are trained with the rest of the model.",
+        "Token embeddings alone carry no order information: the same set of tokens produces the same vectors regardless of position. Absolute positional embeddings add a second learned table indexed by position from 0 to context_length minus one. GPT models add the token embedding and the positional embedding elementwise. The original transformer used fixed sinusoidal encodings instead. Either approach gives the model a way to distinguish 'dog bites man' from 'man bites dog'.",
+        "The resulting tensor is the input to the transformer blocks. Verify shapes at every step: batch size, sequence length, and embedding dimension. Positional embeddings are learned parameters, so they must be saved and loaded with the model. If the context length changes, the positional table must be resized or reinitialized, and the model must be retrained or fine-tuned for the new length.",
+      ],
+      bullets: [
+        "Token IDs index a learned embedding table.",
+        "The embedding output has shape (batch, tokens, embedding_dim).",
+        "Positional embeddings add order information.",
+        "GPT adds token and positional embeddings elementwise.",
+        "Changing the context length changes the positional table.",
+      ],
+      steps: [
+        {
+          title: "Build the token embedding",
+          detail:
+            "Create `torch.nn.Embedding(vocab_size, output_dim)` and pass a batch of token IDs. Print the output shape and confirm it is (batch, tokens, output_dim).",
+        },
+        {
+          title: "Add positions",
+          detail:
+            "Create a positional embedding table with context_length rows. Add the first context_length positions to the token embeddings and check that the shapes match.",
+        },
+        {
+          title: "Inspect one vector",
+          detail:
+            "Print the embedding for one token ID before and after adding the position. Verify that the position changes the vector without changing the token identity.",
+        },
+        {
+          title: "Check the batch",
+          detail:
+            "Run the full input pipeline on a batch of tokenized text and confirm the final shape is (batch, tokens, embedding_dim) before it enters the transformer.",
+        },
+      ],
+      takeaway:
+        "Token embeddings learn what each token means; positional embeddings learn where it sits. The model needs both, added into one input tensor.",
+      quiz: {
+        question: "Why does a transformer need positional embeddings?",
+        options: [
+          "Self-attention has no built-in notion of token order",
+          "They reduce the vocabulary size",
+          "They replace the token embeddings",
+          "They prevent overfitting",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Attention compares token vectors without regard to position, so order information must be injected through positional embeddings.",
+      },
+      extraQuestions: [
+        {
+          question: "What is the shape of the output from an embedding layer applied to (batch, tokens)?",
+          options: [
+            "(batch, tokens, embedding_dim)",
+            "(batch, embedding_dim)",
+            "(tokens, embedding_dim)",
+            "(batch, tokens, vocab_size)",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Each token ID is replaced by its embedding vector, so the sequence gains a trailing embedding dimension.",
+        },
+        {
+          question: "How do GPT-style models combine token and positional embeddings?",
+          options: [
+            "They add them elementwise",
+            "They concatenate them into a longer vector",
+            "They multiply them",
+            "They use only the positional embedding",
+          ],
+          correctIndex: 0,
+          explanation:
+            "The token and position vectors have the same dimension and are summed, keeping the model dimension unchanged.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "Token embedding layer",
+          back: "A learned lookup table mapping each vocabulary ID to a dense vector of size output_dim.",
+        },
+        {
+          front: "Positional embedding",
+          back: "A learned (or fixed) vector for each position, added to the token embedding so the model can use order.",
+        },
+        {
+          front: "Embedding output shape",
+          back: "(batch, tokens, embedding_dim); this tensor is the input to the transformer blocks.",
+        },
+      ],
+    },
+    6: {
+      title: "Implementing Self-Attention with Trainable Weights",
+      objective:
+        "Implement scaled dot-product self-attention with learned query, key, and value projections and a causal mask.",
+      hook: "Attention is a weighted average where the weights are learned from the data.",
+      paragraphs: [
+        "Self-attention projects each token into three vectors: a query, a key, and a value. The query for token i is compared with the key for every token j using a dot product. Dividing the scores by the square root of the key dimension keeps them from growing with dimension, and softmax turns each row into attention weights that sum to one.",
+        "The output for token i is the weighted sum of the value vectors it is allowed to attend to, using the weights from the softmax. In causal attention, positions j greater than i are masked to negative infinity before the softmax, so a token cannot attend to the future. The mask is applied to the score matrix, not to the values. After softmax, the masked positions have probability zero.",
+        "With multiple heads, run several attention operations in parallel with separate projections and concatenate the results. The projection matrices are learned; the scaling and masking are fixed. Check the shapes: the score matrix is (batch, heads, tokens, tokens), each head's values are (batch, heads, tokens, head_dim), and merging heads returns (batch, tokens, d_model). The residual connection and layer normalization around attention are added by the transformer block, not by the attention module itself.",
+      ],
+      bullets: [
+        "Queries, keys, and values come from learned linear projections.",
+        "Scores are scaled by 1/sqrt(head_dim) before softmax.",
+        "A causal mask sets future positions to -inf before softmax.",
+        "The output is a weighted sum of value vectors.",
+        "Multiple heads concatenate independently computed attention outputs.",
+      ],
+      steps: [
+        {
+          title: "Project Q, K, and V",
+          detail:
+            "Apply three linear layers to the input tensor and confirm each output has shape (batch, tokens, d_out).",
+        },
+        {
+          title: "Compute scores",
+          detail:
+            "Multiply Q by K transposed and divide by sqrt(d_out). Print the score matrix for a short sequence and check that it is (tokens, tokens) per batch and head.",
+        },
+        {
+          title: "Apply the causal mask",
+          detail:
+            "Set the upper triangle of the score matrix to -inf before softmax. Verify that each output position only depends on itself and earlier positions.",
+        },
+        {
+          title: "Weight the values",
+          detail:
+            "Apply softmax to the masked scores, multiply by V, and confirm the output shape matches the input. Change one query and observe how the attention weights move.",
+        },
+        {
+          title: "Add heads",
+          detail:
+            "Repeat the calculation with several heads, concatenate the outputs, and project back to d_model. Check that the parameter count grows with the number of heads.",
+        },
+      ],
+      takeaway:
+        "Self-attention learns three projections, scores every token pair, masks the future when generating, and mixes values with the resulting weights.",
+      quiz: {
+        question: "What do the query and key vectors determine?",
+        options: [
+          "The attention weights between tokens",
+          "The vocabulary size",
+          "The number of layers",
+          "The output token directly",
+        ],
+        correctIndex: 0,
+        explanation:
+          "The dot product of a query with each key produces the score that softmax turns into that token's attention weights.",
+      },
+      extraQuestions: [
+        {
+          question: "Why divide attention scores by sqrt(d_k)?",
+          options: [
+            "To keep dot products from growing too large as dimension increases",
+            "To make the scores sum to one",
+            "To remove the causal mask",
+            "To reduce the vocabulary",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Large dot products push softmax into saturated regions with tiny gradients; scaling keeps the distribution well behaved.",
+        },
+        {
+          question: "What does a causal mask do?",
+          options: [
+            "Prevents a token from attending to future positions",
+            "Removes padding tokens only",
+            "Normalizes the values",
+            "Increases the number of heads",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Causal attention masks future positions to -inf before softmax so generation cannot use information that has not been produced yet.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "Query, key, value",
+          back: "Three learned projections of each token; queries and keys produce scores, and values are mixed by those scores.",
+        },
+        {
+          front: "Scaled dot-product attention",
+          back: "softmax(QK^T / sqrt(d_k)) V, with optional masking before the softmax.",
+        },
+        {
+          front: "Causal mask",
+          back: "Sets scores for future positions to -inf before softmax so each token only attends to itself and earlier tokens.",
+        },
+      ],
+    },
+    9: {
+      title: "Layer Normalization, GELU, and Feedforward Networks",
+      objective:
+        "Explain how layer normalization differs from batch normalization and how the feedforward block, GELU, and shortcuts fit into a transformer.",
+      hook: "Layer normalization stabilizes each token independently, which is why it works with any batch size.",
+      paragraphs: [
+        "Layer normalization normalizes each token's activations across the feature dimension, not across the batch. For a token vector x, it subtracts the mean and divides by the standard deviation (with a small epsilon for stability), then applies a learned scale gamma and shift beta. Because the statistics are computed per token, layer norm behaves the same in training and inference and works with variable batch sizes.",
+        "Batch normalization, by contrast, normalizes across the batch and depends on batch statistics. That is why transformers use layer norm. Placing normalization before the sublayer, called pre-norm, is common in modern LLMs because it stabilizes deep stacks. Post-norm is the original transformer arrangement. Both use the same normalization operation, but the placement changes gradient flow.",
+        "The feedforward network follows attention: a linear layer expands the model dimension by about four times, GELU adds a smooth non-linearity, and a second linear layer projects back. GELU is smoother than ReLU and does not clamp negative inputs to zero. Shortcut connections add the sublayer output to its input, so gradients can flow through deep stacks. The block is repeated many times, and each repetition has its own parameters.",
+      ],
+      bullets: [
+        "Layer norm computes statistics per token across features.",
+        "Batch norm computes statistics across the batch, so it depends on batch size.",
+        "Pre-norm places normalization before attention and the feedforward block.",
+        "GELU is a smooth activation used in transformer feedforward layers.",
+        "The feedforward block expands by about 4x and projects back.",
+      ],
+      steps: [
+        {
+          title: "Normalize one token",
+          detail:
+            "Take a 768-dimensional token vector, subtract its mean, divide by its standard deviation, then apply learned scale and shift. Verify the result has mean zero and unit variance before the affine transform.",
+        },
+        {
+          title: "Compare with batch norm",
+          detail:
+            "Run the same batch through batch norm and layer norm. Change the batch size and observe which output changes for a given token.",
+        },
+        {
+          title: "Build the feedforward block",
+          detail:
+            "Stack Linear(768, 3072), GELU, and Linear(3072, 768). Print the shape at each step and confirm the output returns to 768 dimensions.",
+        },
+        {
+          title: "Add the shortcut",
+          detail:
+            "Add the block's input to its output. Confirm the shapes match and that gradients flow through the addition during backpropagation.",
+        },
+        {
+          title: "Place the norm",
+          detail:
+            "Compare pre-norm and post-norm around the same sublayer. Note which arrangement is easier to train at depth and why.",
+        },
+      ],
+      takeaway:
+        "Layer norm stabilizes each token independently, GELU smooths the feedforward non-linearity, and shortcuts keep gradients flowing through deep transformer stacks.",
+      quiz: {
+        question: "Across which dimension does layer normalization compute its statistics?",
+        options: [
+          "The feature dimension of each token",
+          "The batch dimension",
+          "The vocabulary dimension",
+          "The sequence length only",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Layer norm normalizes each token's feature vector independently, so it does not depend on other examples in the batch.",
+      },
+      extraQuestions: [
+        {
+          question: "Why is layer norm preferred over batch norm in transformers?",
+          options: [
+            "It does not depend on batch statistics and works with variable batch sizes",
+            "It removes the need for attention",
+            "It reduces the vocabulary size",
+            "It always trains faster",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Batch norm's statistics depend on the other examples in the batch, which is fragile for variable-length sequences and small batches; layer norm is per token.",
+        },
+        {
+          question: "What does the feedforward block do to the model dimension?",
+          options: [
+            "Expands it by about 4x, applies GELU, then projects back",
+            "Reduces it to the vocabulary size",
+            "Leaves it unchanged without any non-linearity",
+            "Concatenates it with the input",
+          ],
+          correctIndex: 0,
+          explanation:
+            "The usual transformer feedforward block is Linear(d, 4d), GELU, Linear(4d, d), which gives the model a wider non-linear transform per token.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "Layer normalization",
+          back: "Normalizes each token's features to zero mean and unit variance, then applies learned scale and shift.",
+        },
+        {
+          front: "Pre-norm vs post-norm",
+          back: "Pre-norm normalizes before each sublayer and is common in modern LLMs; post-norm normalizes after the residual add.",
+        },
+        {
+          front: "Transformer feedforward block",
+          back: "Linear(d, 4d), GELU, Linear(4d, d), wrapped in a residual connection.",
+        },
+      ],
+    },
     14: {
       title: "Top-k and Nucleus Sampling",
       objective:
@@ -420,7 +1888,7 @@ export const aiBookLessonOverrides: Record<string, Record<number, AuthoredLesson
       ],
       flashcards: [
         {
-          front: "Logits",
+          front: "What are logits?",
           back: "Unnormalized scores over the vocabulary; softmax converts them into next-token probabilities.",
         },
         {
@@ -540,6 +2008,78 @@ export const aiBookLessonOverrides: Record<string, Record<number, AuthoredLesson
   },
 
   "deep-learning": {
+    39: {
+      title: "Representation Learning and Greedy Pretraining",
+      objective:
+        "Explain what makes a learned representation useful and why greedy layer-wise pretraining was an important step toward deep networks.",
+      hook: "A good representation makes the downstream problem simpler.",
+      paragraphs: [
+        "Representation learning replaces hand-engineered features with learned ones. A representation maps raw input to a vector or set of vectors that makes the downstream task easier. Good representations disentangle the factors of variation: identity, pose, lighting, and background should be separable rather than entangled. A classifier can then be simple because the representation has already done the hard work.",
+        "Before end-to-end training became practical, greedy layer-wise unsupervised pretraining trained one layer at a time as a restricted Boltzmann machine or autoencoder, then stacked the learned features and fine-tuned. The procedure is still a useful way to think about deep networks: each layer builds a more abstract representation from the previous one. The greedy step is not globally optimal, but it gave early deep networks a usable initialization.",
+        "Pretraining on a large unlabeled corpus learns general features that transfer to a task with little labeled data. Fine-tuning adapts those features; freezing the early layers is a cheaper alternative when data is scarce. The trade-off is between the cost of pretraining and the value of transfer, and it depends on how similar the source and target distributions are. Modern language and vision models follow the same logic at a much larger scale.",
+      ],
+      bullets: [
+        "Representation learning learns features instead of hand-engineering them.",
+        "Good representations disentangle the factors that generate the data.",
+        "Greedy layer-wise pretraining trains one layer at a time, then fine-tunes.",
+        "Transfer works best when source and target distributions are related.",
+        "Freezing early layers is a cheap alternative to full fine-tuning.",
+      ],
+      takeaway:
+        "Learned representations replace hand-engineered features; pretraining and fine-tuning let a model reuse representations across tasks.",
+      quiz: {
+        question: "What is the goal of representation learning?",
+        options: [
+          "To learn features that make downstream tasks easier",
+          "To remove the need for data",
+          "To hand-engineer every feature",
+          "To avoid using neural networks",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Representation learning trains the model to discover useful features, rather than relying on manually designed ones.",
+      },
+      extraQuestions: [
+        {
+          question: "How did greedy layer-wise pretraining work?",
+          options: [
+            "It trained one layer at a time, then stacked and fine-tuned the layers",
+            "It trained all layers jointly from random initialization",
+            "It removed the hidden layers",
+            "It used only supervised labels",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Each layer was trained as an unsupervised model on the previous layer's output; the stack was then fine-tuned for the task.",
+        },
+        {
+          question: "When is freezing early layers a sensible choice?",
+          options: [
+            "When labeled data is scarce and the pretrained features are relevant",
+            "When the target task is unrelated to the source data",
+            "When the model has no pretrained weights",
+            "When you want to maximize the number of trainable parameters",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Freezing reduces the number of parameters that can overfit and is cheapest when the pretrained representation already transfers well.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "Representation learning",
+          back: "Learning features from data so that downstream tasks become easier, instead of hand-engineering them.",
+        },
+        {
+          front: "Greedy layer-wise pretraining",
+          back: "Training one layer at a time as an unsupervised model, stacking the layers, then fine-tuning the whole network.",
+        },
+        {
+          front: "Transfer learning",
+          back: "Reusing representations learned on a large source task and adapting them to a target task with less data.",
+        },
+      ],
+    },
     54: {
       title: "Reading and Reproducing Deep Learning Research",
       objective:
@@ -1028,6 +2568,294 @@ export const aiBookLessonOverrides: Record<string, Record<number, AuthoredLesson
   },
 
   "hands-on-ml": {
+    29: {
+      title: "Custom Layers and Training Loops",
+      objective:
+        "Build a custom Keras layer and model, then train it with a manual gradient loop when the standard fit workflow is too restrictive.",
+      hook: "When a model does not fit the standard stack of layers, subclassing gives you control over weights and gradients.",
+      paragraphs: [
+        "A custom layer subclasses the Keras Layer class. The build method creates the weights once the input shape is known, and the call method defines the forward pass. Registering weights through add_weight lets Keras track them for saving and training. Keeping the forward pass in call rather than build makes the layer reusable across input shapes and keeps the computation graph explicit.",
+        "A custom model subclasses the Keras Model class when the architecture is not a simple stack. Implement call to connect the layers, and let Keras handle variable collection and serialization. For many directed acyclic graphs, the functional API is simpler and less error-prone than subclassing; use subclassing when the forward pass needs loops, conditionals, or shared state.",
+        "A manual training loop uses a gradient tape. Inside the tape, run the forward pass and compute the loss; outside it, compute gradients with respect to the trainable variables and apply them with the optimizer. Iterate over epochs and batches, record metrics, and validate on a separate split. Wrapping the step in a compiled function can speed it up, but the loop remains useful when training needs multiple optimizers, custom update rules, or non-standard losses.",
+      ],
+      bullets: [
+        "A custom layer creates weights in build and computes outputs in call.",
+        "Register weights through add_weight so Keras can track and save them.",
+        "Subclass Model for architectures that the functional API cannot express cleanly.",
+        "A gradient tape records operations for automatic differentiation.",
+        "Use a manual loop for custom updates, multiple optimizers, or unusual losses.",
+      ],
+      steps: [
+        {
+          title: "Write the layer",
+          detail:
+            "Subclass Layer, create weights in build once the input shape is known, and implement the forward pass in call.",
+        },
+        {
+          title: "Compose the model",
+          detail:
+            "Connect the custom layer to the rest of the network with the functional API or a Model subclass, then inspect the output shape.",
+        },
+        {
+          title: "Run a manual step",
+          detail:
+            "Open a gradient tape, compute the loss, obtain gradients for the trainable variables, and apply them with the optimizer.",
+        },
+        {
+          title: "Add validation and checkpoints",
+          detail:
+            "Evaluate on a held-out split each epoch and save the weights so the best checkpoint can be restored.",
+        },
+      ],
+      takeaway:
+        "Custom layers define weights in build and computation in call; custom loops use a gradient tape to control how losses become updates.",
+      quiz: {
+        question: "Which method of a custom Keras layer creates its weights?",
+        options: [
+          "build, which runs once the input shape is known.",
+          "call, which runs on every forward pass",
+          "compile, which configures the optimizer",
+          "fit, which starts training",
+        ],
+        correctIndex: 0,
+        explanation:
+          "The build method receives the input shape and is the right place to create weights that depend on that shape.",
+      },
+      extraQuestions: [
+        {
+          question: "What does a gradient tape do in a custom training loop?",
+          options: [
+            "It records operations so gradients can be computed automatically.",
+            "It stores the training data on disk",
+            "It replaces the optimizer",
+            "It tokenizes the inputs",
+          ],
+          correctIndex: 0,
+          explanation:
+            "The tape watches the forward pass, then differentiates the recorded operations with respect to the trainable variables.",
+        },
+        {
+          question: "When is a custom training loop more appropriate than the standard fit method?",
+          options: [
+            "When training needs non-standard updates, multiple optimizers, or a custom loss.",
+            "When the model has more than one layer",
+            "When the dataset is loaded from memory",
+            "When the output is a probability",
+          ],
+          correctIndex: 0,
+          explanation:
+            "The standard fit workflow covers ordinary training. A manual loop gives control when the update rule itself is unusual.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "Custom layer lifecycle",
+          back: "build creates shape-dependent weights; call defines the forward pass that uses them.",
+        },
+        {
+          front: "Gradient tape",
+          back: "A context that records operations during the forward pass so gradients can be computed for trainable variables.",
+        },
+        {
+          front: "Custom training loop",
+          back: "A manual epoch and batch loop that computes the loss, obtains gradients, and applies optimizer updates.",
+        },
+      ],
+      estimatedMinutes: 9,
+    },
+    3: {
+      title: "Starting the Housing Project",
+      objective:
+        "Frame an end-to-end regression project, choose an error measure, and build a leakage-free train/test split before exploring the data.",
+      hook: "The first modeling decision is not which algorithm to use; it is what you are predicting and how you will measure success.",
+      paragraphs: [
+        "Frame the problem before touching the data: predict median house value for a district, using features such as location, income, and housing age. Decide the performance measure now. RMSE is appropriate when large errors matter more; MAE is more robust to outliers. The choice shapes which models and preprocessing you favor, and it gives you a single number to compare experiments.",
+        "Download the data, inspect the schema, and create a test set before exploration. Because income is the strongest predictor, a plain random split can leave the test set unrepresentative of the income distribution and make the score unreliable. Stratify by income category, or hash a stable identifier, so the test set represents the population. Set the test set aside and do not look at it while you explore or tune.",
+        "Exploration comes next: histograms, geographic scatterplots, correlations, and missing values. Visualize the target against the features and note capped values and the long tail. Then build preprocessing and feature engineering as reusable pipelines so the same transformations are applied to training and production data. A pipeline also prevents accidental leakage from fitting a scaler on the full dataset.",
+      ],
+      bullets: [
+        "Define the target and the error measure before modeling.",
+        "RMSE penalizes large errors; MAE is more robust to outliers.",
+        "Create the test set before exploration to avoid data snooping.",
+        "Stratify by income so the test set represents the population.",
+        "Put preprocessing and feature engineering into reusable pipelines.",
+      ],
+      steps: [
+        {
+          title: "Frame the task",
+          detail:
+            "Write one sentence describing the prediction target, the unit of observation, and the cost of a large error. Choose RMSE or MAE and justify it.",
+        },
+        {
+          title: "Load and inspect",
+          detail:
+            "Download the housing data and print the shape, column names, dtypes, and missing counts. Compare the schema with the dataset description.",
+        },
+        {
+          title: "Split before exploring",
+          detail:
+            "Create a stratified test set on income category. Save its indices and do not use it for plots, feature choices, or hyperparameter tuning.",
+        },
+        {
+          title: "Explore the training set",
+          detail:
+            "Plot histograms and a geographic scatterplot of the training data. Note capped values, outliers, and the features most correlated with the target.",
+        },
+        {
+          title: "Build a pipeline",
+          detail:
+            "Create a preprocessing pipeline for imputation, scaling, and encoding. Fit it on the training set only and verify the transformed shapes.",
+        },
+      ],
+      takeaway:
+        "A reliable project starts with a clear target and error measure, a test set created before exploration, and preprocessing that cannot leak test information.",
+      quiz: {
+        question: "Why create the test set before exploring the data?",
+        options: [
+          "To avoid data snooping and keep the final estimate honest",
+          "To make the data smaller",
+          "To remove the need for a validation set",
+          "To guarantee a low RMSE",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Looking at the test set while making modeling choices leaks information into the model and makes the final estimate optimistic.",
+      },
+      extraQuestions: [
+        {
+          question: "Why stratify the split by income category?",
+          options: [
+            "Income strongly predicts house value, so a random split can misrepresent the population",
+            "Stratification removes outliers",
+            "It makes the dataset smaller",
+            "It replaces the need for cross-validation",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Stratification keeps the income distribution similar in train and test, so the test set is representative rather than a lucky draw.",
+        },
+        {
+          question: "When is RMSE a better choice than MAE?",
+          options: [
+            "When large errors are much more costly than small ones",
+            "When the target is categorical",
+            "When the dataset has no outliers",
+            "When you want to ignore the units",
+          ],
+          correctIndex: 0,
+          explanation:
+            "RMSE squares errors before averaging, so it punishes large deviations more heavily than MAE.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "Data snooping",
+          back: "Using the test set, or information from it, while making modeling decisions; it makes the final estimate optimistic.",
+        },
+        {
+          front: "Stratified split",
+          back: "A split that preserves the distribution of an important variable, such as income, in both train and test.",
+        },
+        {
+          front: "RMSE vs MAE",
+          back: "RMSE penalizes large errors more; MAE is more robust to outliers and easier to interpret in the target's units.",
+        },
+      ],
+    },
+    42: {
+      title: "Stacked Autoencoders and Tied Weights",
+      objective:
+        "Explain how an autoencoder learns a bottleneck representation, why tied weights regularize a symmetric model, and how to train one in Keras.",
+      hook: "An autoencoder is trained to copy its input, but the bottleneck forces it to learn what matters.",
+      paragraphs: [
+        "An autoencoder learns to reconstruct its input through a bottleneck. The encoder maps the input to a lower-dimensional code; the decoder maps the code back. Training minimizes reconstruction error, so the code must preserve the information needed to rebuild the input. The bottleneck is what prevents the network from learning the identity mapping.",
+        "A stacked autoencoder uses several layers. When the architecture is symmetric, the decoder weights can be tied to the encoder weights: the decoder layer uses the transpose of the corresponding encoder matrix. Tying roughly halves the weight count, regularizes the model, and speeds up training. The biases remain separate, so each layer can still shift its output.",
+        "In Keras, build the encoder and decoder as `Sequential` models, or write a custom layer that references another Dense layer's kernel with `transpose_b=True`. Train with a reconstruction loss such as MSE and monitor validation loss. Autoencoders are useful for dimensionality reduction, denoising, and pretraining; they are not a supervised classifier by themselves, so the learned code still needs a task head or a downstream model.",
+      ],
+      bullets: [
+        "The encoder compresses the input; the decoder reconstructs it.",
+        "The bottleneck prevents the network from learning the identity.",
+        "Tied weights reuse the encoder kernel transposed in the decoder.",
+        "Tying reduces parameters and acts as regularization.",
+        "Train with reconstruction loss and evaluate the learned representation downstream.",
+      ],
+      steps: [
+        {
+          title: "Build a symmetric autoencoder",
+          detail:
+            "Create an encoder with Dense(100), Dense(30) and a decoder with Dense(100), Dense(28*28), Reshape(28, 28). Confirm the output shape matches the input.",
+        },
+        {
+          title: "Train and inspect",
+          detail:
+            "Compile with MSE and train on MNIST. Plot reconstruction loss and compare a few original images with their reconstructions.",
+        },
+        {
+          title: "Tie the weights",
+          detail:
+            "Write a custom Dense-like layer that uses the encoder kernel transposed via `transpose_b=True`. Keep a separate bias and verify the parameter count drops.",
+        },
+        {
+          title: "Compare representations",
+          detail:
+            "Train the tied and untied versions and compare validation loss and downstream classification accuracy using the learned codes.",
+        },
+      ],
+      takeaway:
+        "An autoencoder learns a compressed representation by reconstructing its input; tied weights make a symmetric model smaller and more regularized.",
+      quiz: {
+        question: "What forces an autoencoder to learn a useful representation?",
+        options: [
+          "The bottleneck, which limits the size of the code",
+          "The output activation",
+          "The number of training epochs",
+          "The batch size",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Without a bottleneck, the network could learn the identity; the compressed code forces it to retain the most important structure.",
+      },
+      extraQuestions: [
+        {
+          question: "What does tying weights mean in a symmetric autoencoder?",
+          options: [
+            "The decoder uses the transpose of the corresponding encoder weight matrix",
+            "The encoder and decoder share biases",
+            "Every layer uses the same learning rate",
+            "The input and output are identical tensors",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Tying reuses the encoder kernel transposed in the decoder, reducing parameters while preserving the reconstruction path.",
+        },
+        {
+          question: "Which loss is appropriate for training an autoencoder on images?",
+          options: [
+            "Reconstruction error such as mean squared error",
+            "Categorical cross-entropy against labels",
+            "A ranking loss",
+            "No loss; autoencoders are unsupervised",
+          ],
+          correctIndex: 0,
+          explanation:
+            "The target is the input itself, so the loss measures how well the decoder reconstructs it, typically MSE for images.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "Autoencoder bottleneck",
+          back: "A low-dimensional code that forces the network to keep the information needed to reconstruct the input.",
+        },
+        {
+          front: "Tied weights",
+          back: "The decoder reuses the transpose of the encoder's weight matrix, reducing parameters and regularizing the model.",
+        },
+        {
+          front: "Autoencoder loss",
+          back: "Reconstruction error between the input and the decoder output, commonly mean squared error for images.",
+        },
+      ],
+    },
     2: {
       title: "Data Mismatch, Train-Dev, and No Free Lunch",
       objective:
@@ -1318,7 +3146,7 @@ export const aiBookLessonOverrides: Record<string, Record<number, AuthoredLesson
       ],
       flashcards: [
         {
-          front: "ORM",
+          front: "What is an ORM?",
           back: "Object-relational mapping: Python classes and sessions that translate to relational tables and CRUD operations.",
         },
         {
@@ -1335,6 +3163,78 @@ export const aiBookLessonOverrides: Record<string, Record<number, AuthoredLesson
   },
 
   "prompt-engineering-llms": {
+    4: {
+      title: "From Base Models to Chat Models",
+      objective:
+        "Distinguish base, instruct, and chat models, and explain how supervised fine-tuning and chat templates change model behavior.",
+      hook: "A base model continues text; a chat model follows a conversation.",
+      paragraphs: [
+        "A base language model is trained to predict the next token on a large corpus. It can continue text, but it has no consistent instruction-following behavior and no notion of a conversation. Prompting a base model directly often produces more text in the style of the prompt rather than an answer. That is not a bug; it is the objective the model was trained on.",
+        "Supervised fine-tuning trains the model on instruction-response pairs, teaching it to follow a format and answer requests. Reward modeling and reinforcement learning from human feedback can then further optimize preferences. The result is an instruct or chat model, which is what most applications use. Much of the base model's knowledge is preserved, though fine-tuning can shift it; the main change is how the model responds.",
+        "Chat models expect a structured transcript: system, user, and assistant roles, usually rendered through a model-specific chat template. The template adds special tokens and turn boundaries; using the wrong one degrades quality. Evaluate the model on the same template and role structure you will use in production, and keep the system prompt consistent between evaluation and deployment.",
+      ],
+      bullets: [
+        "Base models predict the next token and do not reliably follow instructions.",
+        "Supervised fine-tuning teaches instruction-response behavior.",
+        "RLHF optimizes model outputs against human preferences.",
+        "Chat templates add roles, special tokens, and turn boundaries.",
+        "Use the same template and system prompt in evaluation and production.",
+      ],
+      takeaway:
+        "Base models continue text; instruction tuning and preference optimization turn them into chat models that follow a structured transcript.",
+      quiz: {
+        question: "What is the main difference between a base model and a chat model?",
+        options: [
+          "The chat model has been tuned to follow instructions and a conversation format",
+          "The chat model has a larger vocabulary",
+          "The base model cannot generate text",
+          "The base model has no training data",
+        ],
+        correctIndex: 0,
+        explanation:
+          "Both are language models, but instruction tuning and preference optimization teach the chat model to respond in a structured, helpful way.",
+      },
+      extraQuestions: [
+        {
+          question: "What does supervised fine-tuning train on?",
+          options: [
+            "Instruction-response pairs",
+            "Only raw web text",
+            "Only human preference rankings",
+            "Unlabeled images",
+          ],
+          correctIndex: 0,
+          explanation:
+            "SFT uses demonstrations of the desired behavior: an instruction or prompt paired with a good response.",
+        },
+        {
+          question: "Why does the chat template matter?",
+          options: [
+            "It supplies the special tokens and role boundaries the model was trained to expect",
+            "It reduces the context window",
+            "It changes the model's weights",
+            "It removes the need for a system prompt",
+          ],
+          correctIndex: 0,
+          explanation:
+            "Chat models are trained on a specific rendering of system, user, and assistant turns; using a different format can confuse the model.",
+        },
+      ],
+      flashcards: [
+        {
+          front: "Base model",
+          back: "A language model trained only to predict the next token; it continues text but does not reliably follow instructions.",
+        },
+        {
+          front: "Supervised fine-tuning",
+          back: "Training on instruction-response pairs to teach a base model the desired response format and behavior.",
+        },
+        {
+          front: "Chat template",
+          back: "The model-specific rendering of system, user, and assistant turns, including special tokens and turn boundaries.",
+        },
+      ],
+    },
     20: {
       title: "Task Implementation: Templates, Chains, and Application Flow",
       objective:

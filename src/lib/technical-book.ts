@@ -19,6 +19,42 @@ function pageParts(text: string) {
   return pages;
 }
 
+/**
+ * Index and glossary pages have almost no sentence punctuation: they are
+ * comma-separated entries rather than prose.
+ */
+function looksLikeIndexPage(body: string) {
+  const lines = body
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  if (lines.length < 5) return false;
+  const head = lines.slice(0, 3).join(" ");
+  if (/\b(index|glossary)\b/i.test(head) && head.length < 60) return true;
+  const periods = (body.match(/[.!?]/g) ?? []).length;
+  const perThousand = (1000 * periods) / Math.max(1, body.length);
+  const commaLines = lines.filter((line) => /,\s/.test(line)).length / lines.length;
+  const shortLines = lines.filter((line) => line.length <= 100).length / lines.length;
+  return perThousand < 3 && commaLines > 0.5 && shortLines > 0.85;
+}
+
+/** Promotional/back-cover pages are not part of the book's argument. */
+function looksLikePromoPage(body: string) {
+  const lines = body
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  if (lines.length === 0) return true;
+  if (/^oceanofpdf\.com$/i.test(lines[0])) return true;
+  return lines
+    .slice(0, 3)
+    .some((line) =>
+      /^(other books|join our community|subscribe|about the authors?|colophon|credits)\b/i.test(
+        line,
+      ),
+    );
+}
+
 function headingFor(body: string) {
   const lines = body
     .split("\n")
@@ -69,22 +105,45 @@ function headingFor(body: string) {
 /**
  * Technical PDFs often have unreliable bookmarks and table-of-contents text.
  * Instead of trusting the PDF outline, this keeps every body page in one
- * contiguous pass and groups pages into teachable source chunks. No page is
- * dropped, and the page range is always an exact citation.
+ * contiguous pass and groups pages into teachable source chunks. Page ranges
+ * are exact citations; trailing index/glossary and promotional pages are not
+ * body content and are skipped.
  */
 export function parseTechnicalBookSections(
   text: string,
   options: TechnicalSectionOptions,
 ): SourceSection[] {
-  const pages = pageParts(text).filter(
+  const parsedPages = pageParts(text).filter(
     (page) =>
       page.number >= options.startPage &&
       page.number <= (options.endPage ?? Number.MAX_SAFE_INTEGER) &&
       page.body.length > 0,
   );
-  if (pages.length === 0) return [];
+  if (parsedPages.length === 0) return [];
 
-  const totalWords = pages.reduce((sum, page) => sum + countWords(page.body), 0);
+  // Keep the grouping budget based on the full page range so that removing
+  // trailing back matter does not reshuffle earlier section boundaries.
+  const totalWords = parsedPages.reduce((sum, page) => sum + countWords(page.body), 0);
+
+  // A book's index/glossary runs to the end, so drop everything from the first
+  // index page. Only look in the final 40% to avoid mistaking a mid-book
+  // glossary or table for back matter. Promotional pages are removed
+  // individually because real content can follow them.
+  const lastPage = parsedPages[parsedPages.length - 1].number;
+  let indexStart = -1;
+  for (let index = 0; index < parsedPages.length; index++) {
+    const page = parsedPages[index];
+    if (page.number < lastPage * 0.6 || !looksLikeIndexPage(page.body)) continue;
+    // Require a second index page (or the final page) so a single table-heavy
+    // body page cannot truncate the rest of the book.
+    if (index === parsedPages.length - 1 || looksLikeIndexPage(parsedPages[index + 1].body)) {
+      indexStart = index;
+      break;
+    }
+  }
+  const bodyPages = indexStart >= 0 ? parsedPages.slice(0, indexStart) : parsedPages;
+  const pages = bodyPages.filter((page) => !looksLikePromoPage(page.body));
+  if (pages.length === 0) return [];
   const maxSections = options.maxSections ?? 60;
   const targetWords = Math.max(
     3_500,

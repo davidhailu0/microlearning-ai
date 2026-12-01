@@ -1,12 +1,21 @@
 === SOURCE MATERIAL INVENTORY ===
-Root book files (6):
+Root book files (15):
   Code_The_Hidden_Language_of_Computer_Hardware_and_Software,_2nd.epub
   Hacker_Disassembling_Uncovered_Kris_Kaspersky_z_library_sk,_1lib (2).epub
   Prentice_Hall_Structured_Computer_Organization_6th_Edition_0132916525 (2).pdf
+  _OceanofPDF.com_AI_Engineering_Building_Applications_-_Chip_Huyen.pdf
+  _OceanofPDF.com_An_Introduction_to_Statistical_Learning_with_Applications_in_Python_-_Gareth_James.pdf
+  _OceanofPDF.com_Building_LLMs_for_Production_-_Louis-Francois_Bouchard.pdf
+  _OceanofPDF.com_Build_a_Large_Language_Model_From_Scratch_-_Sebastian_Raschka.pdf
+  _OceanofPDF.com_Deep_Learning_-_Ian_Goodfellow.pdf
   _OceanofPDF.com_Designing_Data-Intensive_Applications_-_Martin_Kleppmann.epub
+  _OceanofPDF.com_Designing_Machine_Learning_Systems_An_Iterative_Process_for_Production-Ready_Applications_-_Chip_Huyen.pdf
   _OceanofPDF.com_From_Day_Zero_to_Zero_Day_-_Eugene_Lim.pdf
   _OceanofPDF.com_Fundamentals_of_Software_Architecture_2E_-_Mark_Richards.epub
-Cached parsed texts (6): code-hidden-language.txt, computer-organization.txt, ddia.txt, fundamentals.txt, hacker-disassembling.txt, zero-day.txt
+  _OceanofPDF.com_Hands-On_Machine_Learning_with_Scikit-Learn_Keras_and_Tensorflow_-_Aurelien_Geron.pdf
+  _OceanofPDF.com_LLM_Engineers_Handbook_-_Paul_Iusztin.pdf
+  _OceanofPDF.com_Prompt_Engineering_for_Llms_-_Albert_Ziegler.pdf
+Cached parsed texts (15): ai-engineering.txt, build-llm-from-scratch.txt, building-llms-production.txt, code-hidden-language.txt, computer-organization.txt, ddia.txt, deep-learning.txt, designing-ml-systems.txt, fundamentals.txt, hacker-disassembling.txt, hands-on-ml.txt, llm-engineers-handbook.txt, prompt-engineering-llms.txt, statistical-learning.txt, zero-day.txt
 
 === BOOK COURSES ===
 

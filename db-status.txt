@@ -1,4 +1,4 @@
-=== COURSES IN DB: 12 ===
+=== COURSES IN DB: 21 ===
 [6594a96a] From Day Zero to Zero Day | kind=pdf | source="From Day Zero to Zero Day" | author="Eugene Lim"
 [393ff64d] Fundamentals of Software Architecture | kind=epub | source="Fundamentals of Software Architecture" | author="Mark Richards and Neal Ford"
 [700af6ae] Structured Computer Organization | kind=pdf | source="Structured Computer Organization" | author="Andrew S. Tanenbaum and Todd Austin"
@@ -11,8 +11,22 @@
 [7bec114d] Build Your Own Operating System | kind=text | source="Build Your Own Operating System" | author="CodeCrafters community"
 [3bff3559] Build Your Own Processor | kind=text | source="Build Your Own Processor" | author="CodeCrafters community"
 [a4300156] Build Your Own Programming Language | kind=text | source="Build Your Own Programming Language" | author="CodeCrafters community"
+[831fabfd] AI Engineering: Building Applications with Foundation Models | kind=pdf | source="AI Engineering: Building Applications with Foundation Models" | author="Chip Huyen"
+[1aa1cede] Build a Large Language Model (From Scratch) | kind=pdf | source="Build a Large Language Model (From Scratch)" | author="Sebastian Raschka"
+[ddbe0ab0] Building LLMs for Production | kind=pdf | source="Building LLMs for Production" | author="Louis-François Bouchard and Louie Peters"
+[21226b8c] Deep Learning | kind=pdf | source="Deep Learning" | author="Ian Goodfellow, Yoshua Bengio, and Aaron Courville"
+[58f138e1] Designing Machine Learning Systems | kind=pdf | source="Designing Machine Learning Systems" | author="Chip Huyen"
+[9979b704] Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow | kind=pdf | source="Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow" | author="Aurélien Géron"
+[007d3d56] LLM Engineer's Handbook | kind=pdf | source="LLM Engineer's Handbook" | author="Paul Iusztin and Maxime Labonne"
+[98a1257d] Prompt Engineering for LLMs | kind=pdf | source="Prompt Engineering for LLMs" | author="Albert Ziegler and John Berryman"
+[75d468a5] An Introduction to Statistical Learning with Applications in Python | kind=pdf | source="An Introduction to Statistical Learning with Applications in Python" | author="Gareth James, Daniela Witten, Trevor Hastie, and Robert Tibshirani"
 
 === MODULES PER COURSE ===
+  Deep Learning: 12 modules
+  Prompt Engineering for LLMs: 6 modules
+  Build a Large Language Model (From Scratch): 6 modules
+  AI Engineering: Building Applications with Foundation Models: 10 modules
+  Building LLMs for Production: 7 modules
   Build Your Own Programming Language: 5 modules
   Hacker Disassembling Uncovered: 4 modules
   Build Your Own Neural Network: 5 modules
@@ -20,13 +34,22 @@
   Build Your Own Processor: 5 modules
   Build Your Own Blockchain: 5 modules
   Structured Computer Organization: 4 modules
+  An Introduction to Statistical Learning with Applications in Python: 12 modules
+  Designing Machine Learning Systems: 8 modules
   Code: The Hidden Language of Computer Hardware and Software: 4 modules
+  Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow: 11 modules
   Build Your Own Database: 5 modules
   From Day Zero to Zero Day: 4 modules
   Designing Data-Intensive Applications: 5 modules
   Build Your Own Operating System: 5 modules
+  LLM Engineer's Handbook: 7 modules
 
 === LESSONS PER COURSE ===
+  Deep Learning: 58 lessons
+  Prompt Engineering for LLMs: 27 lessons
+  Build a Large Language Model (From Scratch): 30 lessons
+  AI Engineering: Building Applications with Foundation Models: 48 lessons
+  Building LLMs for Production: 35 lessons
   Build Your Own Programming Language: 5 lessons
   Hacker Disassembling Uncovered: 15 lessons
   Build Your Own Neural Network: 6 lessons
@@ -34,45 +57,72 @@
   Build Your Own Processor: 6 lessons
   Build Your Own Blockchain: 5 lessons
   Structured Computer Organization: 16 lessons
+  An Introduction to Statistical Learning with Applications in Python: 58 lessons
+  Designing Machine Learning Systems: 39 lessons
   Code: The Hidden Language of Computer Hardware and Software: 12 lessons
+  Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow: 55 lessons
   Build Your Own Database: 5 lessons
   From Day Zero to Zero Day: 20 lessons
   Designing Data-Intensive Applications: 18 lessons
   Build Your Own Operating System: 7 lessons
-  TOTAL: 144
+  LLM Engineer's Handbook: 36 lessons
+  TOTAL: 530
 
 === CITATIONS TABLE PER COURSE ===
+  Deep Learning: 58 citation rows
+  Prompt Engineering for LLMs: 27 citation rows
+  Build a Large Language Model (From Scratch): 30 citation rows
+  AI Engineering: Building Applications with Foundation Models: 48 citation rows
+  Building LLMs for Production: 35 citation rows
   Build Your Own Programming Language: 5 citation rows
   Hacker Disassembling Uncovered: 15 citation rows
   Build Your Own Neural Network: 6 citation rows
   Fundamentals of Software Architecture: 29 citation rows
   Build Your Own Processor: 6 citation rows
-  Build Your Own Blockchain: 5 citation rows
   Structured Computer Organization: 16 citation rows
+  Build Your Own Blockchain: 5 citation rows
+  An Introduction to Statistical Learning with Applications in Python: 58 citation rows
+  Designing Machine Learning Systems: 39 citation rows
   Code: The Hidden Language of Computer Hardware and Software: 12 citation rows
+  Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow: 55 citation rows
   Build Your Own Database: 5 citation rows
   From Day Zero to Zero Day: 20 citation rows
   Designing Data-Intensive Applications: 18 citation rows
   Build Your Own Operating System: 7 citation rows
-  TOTAL citations: 144
+  LLM Engineer's Handbook: 36 citation rows
+  TOTAL citations: 530
 
 === QUIZZES PER COURSE ===
+  Deep Learning: 58 quizzes
+  Prompt Engineering for LLMs: 27 quizzes
+  Build a Large Language Model (From Scratch): 30 quizzes
+  AI Engineering: Building Applications with Foundation Models: 48 quizzes
   Build Your Own Programming Language: 5 quizzes
+  Building LLMs for Production: 35 quizzes
   Hacker Disassembling Uncovered: 15 quizzes
   Build Your Own Neural Network: 6 quizzes
   Fundamentals of Software Architecture: 29 quizzes
   Build Your Own Processor: 6 quizzes
   Build Your Own Blockchain: 5 quizzes
   Structured Computer Organization: 16 quizzes
+  An Introduction to Statistical Learning with Applications in Python: 58 quizzes
+  Designing Machine Learning Systems: 39 quizzes
   Code: The Hidden Language of Computer Hardware and Software: 12 quizzes
+  Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow: 55 quizzes
   Build Your Own Database: 5 quizzes
   From Day Zero to Zero Day: 20 quizzes
   Designing Data-Intensive Applications: 18 quizzes
   Build Your Own Operating System: 7 quizzes
-  TOTAL questions: 720 (expect 5x lessons = 720)
-  TOTAL quiz options: 2880 (expect 4x questions = 2880)
+  LLM Engineer's Handbook: 36 quizzes
+  TOTAL questions: 1878 (expect 5x lessons = 2650)
+  TOTAL quiz options: 7512 (expect 4x questions = 7512)
 
 === FLASHCARDS PER COURSE ===
+  Deep Learning: 174 flashcards
+  Prompt Engineering for LLMs: 81 flashcards
+  Build a Large Language Model (From Scratch): 90 flashcards
+  AI Engineering: Building Applications with Foundation Models: 144 flashcards
+  Building LLMs for Production: 105 flashcards
   Build Your Own Programming Language: 26 flashcards
   Hacker Disassembling Uncovered: 75 flashcards
   Build Your Own Neural Network: 30 flashcards
@@ -80,33 +130,46 @@
   Build Your Own Blockchain: 25 flashcards
   Structured Computer Organization: 80 flashcards
   Build Your Own Processor: 39 flashcards
+  An Introduction to Statistical Learning with Applications in Python: 174 flashcards
+  Designing Machine Learning Systems: 117 flashcards
   Code: The Hidden Language of Computer Hardware and Software: 60 flashcards
+  Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow: 165 flashcards
   Build Your Own Database: 25 flashcards
   From Day Zero to Zero Day: 100 flashcards
   Designing Data-Intensive Applications: 90 flashcards
   Build Your Own Operating System: 35 flashcards
-  TOTAL flashcards: 730 (expect 5x lessons = 720)
+  LLM Engineer's Handbook: 108 flashcards
+  TOTAL flashcards: 1888 (expect 5x lessons = 2650)
 
 === SOURCES TABLE ===
   [epub] Code: The Hidden Language of Computer Hardware and Software by Charles Petzold | wordCount=127898 charCount=742039
   [epub] Designing Data-Intensive Applications by Martin Kleppmann | wordCount=264002 charCount=1725030
   [pdf] Structured Computer Organization by Andrew S. Tanenbaum and Todd Austin | wordCount=334382 charCount=1917274
   [pdf] From Day Zero to Zero Day by Eugene Lim | wordCount=99807 charCount=664105
-  [text] Build Your Own Database by CodeCrafters community | wordCount=55000 charCount=400000
-  [text] Build Your Own Blockchain by CodeCrafters community | wordCount=45000 charCount=300000
   [text] Build Your Own Neural Network by CodeCrafters community | wordCount=55000 charCount=350000
   [text] Build Your Own Operating System by CodeCrafters community | wordCount=45000 charCount=300000
   [text] Build Your Own Processor by CodeCrafters community | wordCount=40000 charCount=250000
   [text] Build Your Own Programming Language by CodeCrafters community | wordCount=50000 charCount=350000
+  [text] Build Your Own Blockchain by CodeCrafters community | wordCount=45000 charCount=300000
+  [text] Build Your Own Database by CodeCrafters community | wordCount=55000 charCount=400000
   [epub] Fundamentals of Software Architecture by Mark Richards and Neal Ford | wordCount=147300 charCount=1016784
   [epub] Hacker Disassembling Uncovered by Kris Kaspersky | wordCount=82315 charCount=500180
+  [pdf] AI Engineering: Building Applications with Foundation Models by Chip Huyen | wordCount=171789 charCount=1091422
+  [pdf] Build a Large Language Model (From Scratch) by Sebastian Raschka | wordCount=101347 charCount=683575
+  [pdf] Building LLMs for Production by Louis-François Bouchard and Louie Peters | wordCount=118435 charCount=846758
+  [pdf] Deep Learning by Ian Goodfellow, Yoshua Bengio, and Aaron Courville | wordCount=300681 charCount=1789710
+  [pdf] Designing Machine Learning Systems by Chip Huyen | wordCount=133865 charCount=834419
+  [pdf] Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow by Aurélien Géron | wordCount=274252 charCount=1763469
+  [pdf] LLM Engineer's Handbook by Paul Iusztin and Maxime Labonne | wordCount=128485 charCount=856866
+  [pdf] Prompt Engineering for LLMs by Albert Ziegler and John Berryman | wordCount=90878 charCount=549618
+  [pdf] An Introduction to Statistical Learning with Applications in Python by Gareth James, Daniela Witten, Trevor Hastie, and Robert Tibshirani | wordCount=260851 charCount=1471995
 
 === PROGRESS TRACKING ===
-  lesson_progress: 6
+  lesson_progress: 8
   course_progress: 1
-  card_states (FSRS): 12
+  card_states (FSRS): 22
   reviews: 0
-  quiz_attempts: 6
+  quiz_attempts: 46
 
 === ROADMAP FILES ===
   ROADMAP-FROM-DAY-ZERO-TO-ZERO-DAY.md: EXISTS

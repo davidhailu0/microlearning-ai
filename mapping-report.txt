@@ -39,37 +39,37 @@ Designing Data-Intensive Applications
 Build Your Own Operating System
   modules=5 lessons=7 questions=35 flashcards=35
   bullets_bad=0 quiz_bad=0 flashcard_bad=0 missing_citation=0
-  citations: unique sectionIndexes=0 supplemental=7
+  citations: unique sectionIndexes=1 supplemental=0
   diagrams: 7/7 lessons have diagrams
 
 Build Your Own Neural Network
   modules=5 lessons=6 questions=30 flashcards=30
   bullets_bad=0 quiz_bad=0 flashcard_bad=0 missing_citation=0
-  citations: unique sectionIndexes=0 supplemental=6
+  citations: unique sectionIndexes=1 supplemental=0
   diagrams: 6/6 lessons have diagrams
 
 Build Your Own Processor
   modules=5 lessons=6 questions=30 flashcards=39
   bullets_bad=0 quiz_bad=0 flashcard_bad=0 missing_citation=0
-  citations: unique sectionIndexes=0 supplemental=6
+  citations: unique sectionIndexes=1 supplemental=0
   diagrams: 6/6 lessons have diagrams
 
 Build Your Own Programming Language
   modules=5 lessons=5 questions=25 flashcards=26
   bullets_bad=0 quiz_bad=0 flashcard_bad=0 missing_citation=0
-  citations: unique sectionIndexes=0 supplemental=5
+  citations: unique sectionIndexes=1 supplemental=0
   diagrams: 5/5 lessons have diagrams
 
 Build Your Own Blockchain
   modules=5 lessons=5 questions=25 flashcards=25
   bullets_bad=0 quiz_bad=0 flashcard_bad=0 missing_citation=0
-  citations: unique sectionIndexes=0 supplemental=5
+  citations: unique sectionIndexes=1 supplemental=0
   diagrams: 5/5 lessons have diagrams
 
 Build Your Own Database
   modules=5 lessons=5 questions=25 flashcards=25
   bullets_bad=0 quiz_bad=0 flashcard_bad=0 missing_citation=0
-  citations: unique sectionIndexes=0 supplemental=5
+  citations: unique sectionIndexes=1 supplemental=0
   diagrams: 5/5 lessons have diagrams
 
 === TOTALS: 12 courses, 144 lessons ===
@@ -77,5 +77,5 @@ Build Your Own Database
   quiz violations:      0 (must be 0; 4 options and a valid correctIndex)
   flashcard violations: 0 (must be 0; 2-8 per lesson)
   lessons w/o citation: 0 (must be 0)
-  supplemental cites:   34 (text-source lessons without parsed section ranges)
+  supplemental cites:   0 (text-source lessons without parsed section ranges)
   lessons w/o diagram:  0 (must be 0)

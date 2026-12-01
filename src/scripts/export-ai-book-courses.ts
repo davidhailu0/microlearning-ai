@@ -87,6 +87,8 @@ function main() {
 
     const draft = buildLocalBookCourse(book, sections);
     const lessons = draft.modules.flatMap((module) => module.lessons);
+    const extractedJunk =
+      /(In \[\d+\]|Out\[\d+\]|tensor\(|Size\(|\bdef \w+\(|\bclass \w+\(|\bimport \w+|print\(|torch\.|tf\.|np\.|pd\.|fit_transform|summary \[|\bcoef\b|std err|p-value|https?:|\.com\/|et al\.|arXiv)/;
     for (const lesson of lessons) {
       lessonDraftSchema.parse(lesson);
       if (lesson.sourceRef) sourceRefSchema.parse(lesson.sourceRef);
@@ -100,6 +102,27 @@ function main() {
         throw new Error(
           `${key} / ${lesson.title}: expected 3 flashcards, found ${lesson.flashcards.length}.`,
         );
+      }
+      if (extractedJunk.test(lesson.takeaway)) {
+        throw new Error(`${key} / ${lesson.title}: takeaway contains extracted code or citation.`);
+      }
+      if (!/[.!?]$/.test(lesson.takeaway.trim())) {
+        throw new Error(`${key} / ${lesson.title}: takeaway is not a complete sentence.`);
+      }
+      const answers = [lesson.quiz, ...(lesson.extraQuestions ?? [])].map(
+        (question) => question.options[question.correctIndex],
+      );
+      if (answers.some((answer) => extractedJunk.test(answer))) {
+        throw new Error(`${key} / ${lesson.title}: a quiz answer is extracted code or a citation.`);
+      }
+      if (new Set(answers).size !== answers.length) {
+        throw new Error(`${key} / ${lesson.title}: quiz answers repeat.`);
+      }
+      if (lesson.flashcards.some((card) => extractedJunk.test(card.back))) {
+        throw new Error(`${key} / ${lesson.title}: a flashcard back is extracted code or a citation.`);
+      }
+      if (new Set(lesson.flashcards.map((card) => card.back)).size !== 3) {
+        throw new Error(`${key} / ${lesson.title}: flashcard backs repeat.`);
       }
     }
 

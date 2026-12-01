@@ -2,6 +2,8 @@ import type { SourceSection } from "./ingest";
 import type { CourseDraft, LessonDraft, ModuleDraft } from "./ai/schema";
 import {
   aiBookLessonOverrides,
+  aiBookLessonTitles,
+  aiBookModuleTitles,
   type AuthoredLesson,
 } from "./ai-book-lesson-overrides";
 import { aiBookCapstones } from "./ai-book-capstones";
@@ -30,6 +32,7 @@ type Unit = {
   index: number;
   text: string;
   code: boolean;
+  table: boolean;
   score: number;
 };
 
@@ -128,7 +131,8 @@ const STOP = new Set(
   ),
 );
 
-const GENERIC_TITLE = /^(part|section|chapter)\s*\d+[.:]?\s*$|^[\d\s.\-–—:]+$/i;
+const GENERIC_TITLE =
+  /^(part|section|chapter)\s*(?:\d+|[ivx]+)[.:]?\s*$|^[\d\s.\-–—:]+$/i;
 
 const GENERIC_TERMS = new Set([
   "model",
@@ -198,8 +202,69 @@ function clipCode(text: string, max: number) {
   return clean.length <= max ? clean : `${clean.slice(0, max - 1).trimEnd()}…`;
 }
 
+/** End a paragraph on a sentence boundary instead of cutting mid-clause. */
+function completeParagraph(text: string) {
+  const value = tidy(stripRunningHeader(text))
+    .replace(/\s*\|\s*\d{1,4}\s*$/, "")
+    .trim();
+  if (!value) return value;
+  if (/[.!?…]["')\]]?$/.test(value)) return value;
+  const boundary = value.match(/^[\s\S]*[.!?]["')\]]?/);
+  if (boundary && boundary[0].trim().length >= 160) return boundary[0].trim();
+  return `${value}…`;
+}
+
 function words(text: string) {
   return text.toLowerCase().match(/[a-z][a-z0-9'-]{2,}/g) ?? [];
+}
+
+/** Words that come from footnotes, URLs, tables, or code rather than the prose. */
+const NOISE_TERMS = new Set([
+  "http",
+  "https",
+  "www",
+  "oreil",
+  "arxiv",
+  "doi",
+  "isbn",
+  "pdf",
+  "figure",
+  "fig",
+  "table",
+  "equation",
+  "page",
+  "pages",
+  "chapter",
+  "section",
+  "part",
+  "copyright",
+  "oceanofpdf",
+  "press",
+  "journal",
+  "vol",
+  "pp",
+  "et",
+  "al",
+  "com",
+  "org",
+  "edu",
+  "html",
+  "available",
+  "online",
+  "retrieved",
+  "book",
+  "books",
+]);
+
+function isNoiseWord(word: string) {
+  return NOISE_TERMS.has(word) || /\d/.test(word);
+}
+
+function normalizeHeading(line: string) {
+  return line
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 }
 
 function significant(text: string) {
@@ -215,6 +280,32 @@ function titleCase(text: string) {
         : word.charAt(0).toUpperCase() + word.slice(1),
     )
     .join(" ");
+}
+
+/** Keep acronyms and product spellings (LoRA, MongoDB, CIFAR) from the source. */
+function smartCase(text: string) {
+  return text
+    .split(/\s+/)
+    .map((word, index) => {
+      const lower = word.toLowerCase();
+      if (index > 0 && ["and", "of", "for", "the", "to", "in", "with"].includes(lower)) {
+        return lower;
+      }
+      if (/[A-Z]/.test(word.slice(1))) return word;
+      return word.charAt(0).toUpperCase() + word.slice(1);
+    })
+    .join(" ");
+}
+
+function sourcePhrase(phrase: string, text: string) {
+  const escaped = phrase
+    .split(/\s+/)
+    .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("\\s+");
+  const matches = text.match(new RegExp(`\\b${escaped}\\b`, "gi")) ?? [];
+  // Prefer the spelling that preserves the most capitals (LoRA, CIFAR) when
+  // the word also appears in normal sentence case.
+  return matches.sort((a, b) => (b.match(/[A-Z]/g) ?? []).length - (a.match(/[A-Z]/g) ?? []).length)[0] ?? phrase;
 }
 
 function isPageNoise(line: string) {
@@ -239,7 +330,19 @@ function cleanLines(text: string) {
 }
 
 function cleanBlock(block: string) {
-  return tidy(cleanLines(block).join(" "));
+  const lines = cleanLines(block);
+  let joined = "";
+  for (const line of lines) {
+    if (!joined) {
+      joined = line;
+    } else if (/[A-Za-z]-$/.test(joined) && /^[a-z]/.test(line)) {
+      // PDF line breaks split words: "rela-\ntionships" -> "relationships".
+      joined = `${joined.slice(0, -1)}${line}`;
+    } else {
+      joined = `${joined} ${line}`;
+    }
+  }
+  return tidy(joined);
 }
 
 function sentenceParts(text: string) {
@@ -283,6 +386,118 @@ function looksLikeCode(text: string) {
   return codeLines.length / lines.length > 0.2 || symbolRatio > 0.012 || startsWithFormula;
 }
 
+/** Blocks made mostly of numbers and commas are tables or figure labels. */
+function looksLikeTable(text: string) {
+  const chars = Math.max(1, text.length);
+  const digits = (text.match(/[0-9]/g) ?? []).length;
+  const periods = (text.match(/[.!?]/g) ?? []).length;
+  const commas = (text.match(/,/g) ?? []).length;
+  const periodsPer1000 = (1000 * periods) / chars;
+  return (
+    (digits / chars > 0.05 && periodsPer1000 < 22) ||
+    (commas / chars > 0.05 && periodsPer1000 < 10)
+  );
+}
+
+const EXTRACTED_JUNK =
+  /(In \[\d+\]|Out\[\d+\]|tensor\(|Size\(|\bdef \w+\(|\bclass \w+\(|\bimport \w+|print\(|torch\.|tf\.|np\.|pd\.|plt\.|fit_transform|summary \[|\bcoef\b|std err|p-value|https?:|www\.|\.com\/|et al\.|arXiv|reproduced|authorization|Figure \d|Table \d|CHAPTER \d|\bEquation \d)/;
+
+/** Prose sentences from these books should not read like code, tables, or citations. */
+function isExtractedJunk(text: string) {
+  const value = text.trim();
+  if (value.length < 40) return true;
+  if (EXTRACTED_JUNK.test(value)) return true;
+  if (/…$/.test(value)) return true;
+  if (/^[a-z]/.test(value)) return true;
+  if (!/[A-Za-z]{3,}/.test(value)) return true;
+  if ((value.match(/[0-9]/g) ?? []).length / Math.max(1, value.length) > 0.08) return true;
+  if ((value.match(/,/g) ?? []).length >= 6 && (value.match(/[.!?]/g) ?? []).length <= 1)
+    return true;
+  // Code fragments that survived the line-based checks.
+  if (/\b[A-Za-z_]\w*\s*=\s*[^=]/.test(value)) return true;
+  if (/\b[a-z]+_[a-z_]+\b/.test(value)) return true;
+  if (/\b(array|tensor)\(|[\[\]{}]/.test(value) && /[=()]/.test(value)) return true;
+  if (/^(warning|note|tip)\b/i.test(value)) return true;
+  // Display equations and their inline fragments.
+  if (/[∑ˆθφϕ]/.test(value)) return true;
+  if (/\b(upward|downward) arrow\b/i.test(value)) return true;
+  if (/\b[a-z]\s*\(\s*\d+\s*\)/.test(value)) return true;
+  if (/^(large|small|left|right|top|bottom)\b/i.test(value)) return true;
+  if (/[αβγλθμσ]\s*[=*]|=\s*[αβγλθμσ]/.test(value)) return true;
+  // Figure/table references read as captions, not lessons.
+  if (/\b(shown in|left panel|right panel|as can be seen|this figure|the figure|in the table)\b/i.test(value))
+    return true;
+  // Cross-references ("as depicted in figure 2", "see chapter 4") point at
+  // material instead of stating it, so they make poor claims and card backs.
+  if (/\b(figure|table|chapter|section|listing)\s+\d/i.test(value)) return true;
+  // Code walk-throughs and installation steps are not prose claims.
+  if (/\b(pip install|importlib|following code|code snippet|source code)\b/i.test(value))
+    return true;
+  if (/\b[A-Za-z_]\w*\(\)/.test(value)) return true;
+  if (/\b[A-Za-z]\w*Dataset\b/.test(value)) return true;
+  // Sentinel values such as the -100 ignore index, and fragments that lost a
+  // closing parenthesis or end on a stray footnote number.
+  if (/\s-\d{2,}\b/.test(value)) return true;
+  if ((value.match(/\(/g)?.length ?? 0) !== (value.match(/\)/g)?.length ?? 0)) return true;
+  if (/[\s,]\d+\.$/.test(value)) return true;
+  return false;
+}
+
+/** Code markers that survive block-level detection inside mixed prose/code units. */
+const CODE_LIKE =
+  /(In \[\d+\]|Out\[\d+\]|\bimport\s+[A-Za-z_][\w.]*|\bfrom\s+[A-Za-z_][\w.]*\s+import\b|\b(?:def|class)\s+[A-Za-z_]\w*|\bprint\s*\(|\b(?:tensor|Size|sum|len|range|exp|log|max|min)\s*\(|\b[A-Za-z_]\w*\(|\b[A-Za-z]\w*_[A-Za-z]\w*|\b[A-Za-z_]\w*\.\s+[A-Za-z_]\w*|\b[A-Za-z_]\w*\.\s*(?:shape|strip|append|encode|sum|size|log|exp|item|to|detach|numpy|tolist)\b|\b[\w.]+\.\w+\s*\(|\b(?:torch|tensorflow|tf|numpy|np|pandas|pd|matplotlib|plt|sklearn|keras|pydantic|openai)\b\.|fit_transform|summary\s*\[|https?:\/\/|www\.|\b\d+\.\s+\d+\b)/i;
+
+function isCodeLike(text: string) {
+  const value = text.trim();
+  if (!value) return true;
+  if (CODE_LIKE.test(value)) return true;
+  if (!/[A-Za-z]{3,}/.test(value)) return true;
+  // PDF extraction leaves mid-sentence fragments that begin with punctuation,
+  // digits, or a lowercase word. They read like table cells, not prose.
+  if (/^[\s("'“‘\-–—0-9]/.test(value)) return true;
+  if (/^[a-z]/.test(value)) return true;
+  if (/^(warning|note|tip|sample text)\b/i.test(value)) return true;
+  if (/\bSample text\b|…"/i.test(value)) return true;
+  if ((value.match(/\(/g)?.length ?? 0) !== (value.match(/\)/g)?.length ?? 0)) return true;
+  if (!/[.!?…]["'”’)\]]?$/.test(value)) return true;
+  // Assignment fragments such as "accuracy = 0.9" are code or pseudocode,
+  // not sentences that explain an idea.
+  if (/\b[A-Za-z_]\w*\s*=\s*[^=]/.test(value)) return true;
+  if ((value.match(/[={}[\]]/g) ?? []).length / Math.max(1, value.length) > 0.03) return true;
+  return false;
+}
+
+/** Keep only prose sentences from a unit that also contains code listings. */
+function proseFromUnit(text: string) {
+  const sentences = sentenceParts(text)
+    .map(stripRunningHeader)
+    .filter((sentence) => sentence.length >= 40 && sentence.split(/\s+/).length >= 6)
+    .filter((sentence) => !isCodeLike(sentence))
+    .filter(
+      (sentence) =>
+        !/^(chapter|appendix|listing|figure|table|source|note|outputs?|inputs?)\b/i.test(sentence),
+    )
+    .filter((sentence) => !/^\d+[).]\s/.test(sentence));
+  const prose = sentences.join(" ").trim();
+  if (prose.length < 120) return null;
+  return completeParagraph(clip(prose, 760));
+}
+
+/** Running headers are repeated chapter names printed above the body text. */
+function stripRunningHeader(text: string) {
+  return text
+    .replace(/^\d{1,4}\s+(?=[A-Z0-9])/, "")
+    // "PROBABILITY AND INFORMATION THEORY When ..."
+    .replace(/^(?:[A-Z][A-Z0-9&'’.:-]{1,}(?:\s+|$)){2,6}(?=[A-Z][a-z])/, "")
+    // "PRACTICAL METHODOLOGY network designed ..." and
+    // "SEQUENCE MODELING: RECURRENT AND RECURSIVE NETS internal ..."
+    .replace(/^(?:[A-Z][A-Z0-9&'’.:-]{3,}\s+)(?:[A-Z][A-Z0-9&'’.:-]{1,}\s+){1,5}(?=[a-z])/, "")
+    .replace(/^(?:[A-Z][A-Z0-9&'’.:-]{1,}(?:\s+|$)){2,6}(?=[^a-z]|$)/, "")
+    // "APPLICATIONS system can ..."
+    .replace(/^[A-Z][A-Z0-9&'’.:-]{5,}(?=\s+[a-z])/, "")
+    .trim();
+}
+
 function stripLeadingHeading(text: string, title: string) {
   const clean = text.replace(/^[\s:–—-]+/, "");
   if (title.length >= 6 && clean.toLowerCase().startsWith(title.toLowerCase())) {
@@ -315,6 +530,7 @@ function unitsFor(section: SourceSection): Unit[] {
 
   return blocks.map((text, index) => {
     const code = looksLikeCode(text);
+    const table = !code && looksLikeTable(text);
     let score = Math.min(5, text.length / 220);
     if (index < 3) score += 2.5;
     if (/\b(is|are|means|because|therefore|however|important|key|must|should|allows|enables|requires|for example|in practice)\b/i.test(text)) {
@@ -324,10 +540,11 @@ function unitsFor(section: SourceSection): Unit[] {
       score += 1.1;
     }
     if (code) score -= 3;
+    if (table) score -= 2.2;
     if (/^(note|warning|tip)\b/i.test(text)) score += 0.6;
     if (/^(figure|table|source|see |from )/i.test(text)) score -= 1.2;
     score += significant(text).reduce((sum, word) => sum + (frequency.get(word) ?? 0), 0) / 80;
-    return { index, text, code, score };
+    return { index, text, code, table, score };
   });
 }
 
@@ -341,7 +558,7 @@ function similarity(a: string, b: string) {
 }
 
 function selectUnits(units: Unit[], desired: number) {
-  const prose = units.filter((unit) => !unit.code);
+  const prose = units.filter((unit) => !unit.code && !unit.table);
   const pool = prose.length >= 2 ? prose : units;
   if (pool.length === 0) return [];
   const chosen: Unit[] = [];
@@ -360,20 +577,31 @@ function selectUnits(units: Unit[], desired: number) {
   return chosen.sort((a, b) => a.index - b.index);
 }
 
-function findHeading(text: string) {
-  const lines = cleanLines(text).slice(0, 80);
+const GENERIC_HEADING =
+  /^(cleanup|summary|references|bibliography|exercises|appendix|preface|acknowledgments|index|contents|warning|note|tip)$/i;
+
+function findHeading(text: string, skip?: Set<string>) {
+  // Only trust headings near the start of the chunk. Headings later in a
+  // chunk are arbitrary subsections (or chart/code labels), not its topic.
+  const lines = cleanLines(text).slice(0, 40);
   for (const line of lines) {
     if (/^(chapter|part)\s+\d+$/i.test(line)) continue;
     if (/^(note|warning|tip|figure|table|equation|summary|key terms)$/i.test(line)) continue;
+    if (skip?.has(normalizeHeading(line))) continue;
     if (
       line.length >= 7 &&
-      line.length <= 84 &&
-      /^[A-Z0-9][A-Za-z0-9 ,:'’()&/–-]+$/.test(line) &&
-      !/[.!?;]$/.test(line) &&
-      !/^(the|this|these|those|that|in|if|for|when|while|once|we|you|it|there|today|now|a|an|however|although|first|second|third|next|then|here|let|consider|imagine|your|their|many|most|some|all|each|every|no|not|they|since|because|unless|though|whereas|alternatively|unfortunately|fortunately|to|dropout|note|write|solutions|rather|moreover|therefore|thus|hence|consequently)\b/i.test(
-        line,
-      ) &&
-      line.split(/\s+/).length <= 12
+      line.length <= 72 &&
+      /^[A-Z0-9]/.test(line) &&
+      /[A-Za-z]{3,}/.test(line) &&
+      /^[A-Z0-9][A-Za-z0-9 ,:'’&/–-]+$/.test(line) &&
+      !/\d/.test(line) &&
+      !/[.!?;:]$/.test(line) &&
+      !/[:()]/.test(line) &&
+      !/[-–—…]$/.test(line) &&
+      !/[|{}<>=_]/.test(line) &&
+      !/https?:|www\.|oreil|@/i.test(line) &&
+      !isSentenceTitle(line) &&
+      line.split(/\s+/).length <= 7
     ) {
       return line;
     }
@@ -382,19 +610,20 @@ function findHeading(text: string) {
 }
 
 function keyPhrase(text: string, limit = 2) {
-  const tokens = words(text).filter((word) => !STOP.has(word));
+  const tokens = words(text).filter((word) => !STOP.has(word) && !isNoiseWord(word));
   if (tokens.length === 0) return "";
   const counts = new Map<string, number>();
   for (let index = 0; index < tokens.length; index++) {
     const unigram = tokens[index];
-    if (unigram.length > 3 && !/^\d/.test(unigram) && !GENERIC_TERMS.has(unigram)) {
+    if (unigram.length > 3 && !GENERIC_TERMS.has(unigram)) {
       counts.set(unigram, (counts.get(unigram) ?? 0) + 0.8);
     }
     const next = tokens[index + 1];
-    if (next && !/^\d/.test(next) && !/^\d/.test(unigram)) {
+    if (next) {
       const bigram = `${unigram} ${next}`;
       if (
         !GENERIC_TERMS.has(unigram) &&
+        !GENERIC_TERMS.has(next) &&
         !/(figure|table|chapter|section|page|example|using|used|following|shown)/.test(bigram)
       ) {
         counts.set(bigram, (counts.get(bigram) ?? 0) + 3);
@@ -403,41 +632,213 @@ function keyPhrase(text: string, limit = 2) {
   }
   const entries = [...counts.entries()].filter(([phrase]) => phrase.split(" ").length <= limit);
   const phrase = entries.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
-  return phrase ? titleCase(phrase[0]) : "";
+  return phrase ? smartCase(sourcePhrase(phrase[0], text)) : "";
 }
 
-function titleFor(section: SourceSection) {
-  let title = section.title
-    .replace(/\s*—\s*pages?\s*\d+(?:\s*[–-]\s*\d+)?$/i, "")
-    .replace(/^(chapter|part)\s+\d+[.:]?\s*/i, "")
-    .replace(/^\d+(?:\.\d+)*\s+/, "")
-    .trim();
+const TITLE_ACRONYMS = new Set([
+  "AI",
+  "ML",
+  "DL",
+  "LLM",
+  "LLMS",
+  "GPT",
+  "CNN",
+  "RNN",
+  "GAN",
+  "API",
+  "GPU",
+  "CPU",
+  "RAG",
+  "SVM",
+  "PCA",
+  "LDA",
+  "QDA",
+  "KNN",
+  "MLP",
+  "KV",
+  "CIFAR",
+  "MNIST",
+  "BART",
+  "GRU",
+  "LSTM",
+  "HNSW",
+  "BM25",
+  "TTFT",
+  "TPOT",
+  "LSTM",
+  "BERT",
+  "NLP",
+  "SQL",
+  "JSON",
+  "HTTP",
+  "URL",
+  "ID",
+  "TF",
+  "DB",
+  "MLOPS",
+  "RL",
+  "ARES",
+  "ORM",
+  "CRUD",
+  "PDF",
+  "CSV",
+  "BPE",
+  "PEFT",
+  "RLHF",
+  "DPO",
+  "SFT",
+  "MOE",
+  "MHA",
+  "FFN",
+  "REST",
+  "AWS",
+  "GCP",
+  "CI",
+  "CD",
+  "RAM",
+]);
+const TITLE_JOINERS = new Set([
+  "and",
+  "of",
+  "for",
+  "the",
+  "to",
+  "in",
+  "with",
+  "on",
+  "at",
+  "by",
+  "as",
+  "or",
+  "via",
+  "versus",
+  "a",
+]);
 
-  if (
-    GENERIC_TITLE.test(title) ||
-    title.length < 6 ||
-    title.split(/\s+/).length > 14 ||
-    isSentenceTitle(title)
-  ) {
-    title = findHeading(section.text) ?? keyPhrase(section.text) ?? title;
+const ACRONYM_CASE = new Map([
+  ["MLOPS", "MLOps"],
+  ["LLMS", "LLMs"],
+  ["ARES", "ARES"],
+]);
+
+function titleWord(word: string): string {
+  const wrapped = word.match(/^([^A-Za-z0-9]*)([A-Za-z0-9-]+)([^A-Za-z0-9]*)$/);
+  const prefix = wrapped?.[1] ?? "";
+  const suffix = wrapped?.[3] ?? "";
+  const core = wrapped?.[2] ?? word;
+  if (prefix || suffix) return `${prefix}${titleWord(core)}${suffix}`;
+  if (/\d/.test(word)) return word;
+  if (TITLE_ACRONYMS.has(word.toUpperCase())) {
+    return ACRONYM_CASE.get(word.toUpperCase()) ?? word.toUpperCase();
   }
-  if (GENERIC_TITLE.test(title) || title.length < 4 || isSentenceTitle(title)) {
-    title = keyPhrase(section.text) || `Section ${section.index + 1}`;
+  const parts = word.split("-");
+  return parts
+    .map((part) => {
+      if (!part) return part;
+      if (/[a-z]/.test(part) && /[A-Z]/.test(part.slice(1))) return part;
+      if (/^[A-Z]+$/.test(part)) {
+        return part.length > 4 || !TITLE_ACRONYMS.has(part)
+          ? part.charAt(0) + part.slice(1).toLowerCase()
+          : part;
+      }
+      if (/^[A-Z]/.test(part)) return part;
+      return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+    })
+    .join("-");
+}
+
+/** Normalize extracted headings that arrive in caps or with print artifacts. */
+function normalizeTitle(value: string) {
+  const words = tidy(value).split(/\s+/);
+  let title = words
+    .map((word, index) => {
+      const lower = word.toLowerCase();
+      const startsClause = index === 0 || /[:–—]$/.test(words[index - 1] ?? "");
+      if (!startsClause && TITLE_JOINERS.has(lower)) return lower;
+      return titleWord(word);
+    })
+    .join(" ");
+  // Trailing page references and dangling conjunctions come from print line
+  // breaks rather than from the heading itself.
+  title = title.replace(/\s+\d{1,4}$/, "");
+  for (let pass = 0; pass < 3; pass++) {
+    const next = title
+      .replace(/[\s,;:–—-]+$/, "")
+      .replace(/\s+(?:and|or|for|with|of|the|in|on|to|from|by|as|at|using|via)$/i, "")
+      .trim();
+    if (next === title) break;
+    title = next;
   }
-  return clip(title.replace(/\s+/g, " ").trim(), 92);
+  return title.trim();
+}
+
+function shortenTitle(value: string) {
+  const trimmed = value.trim();
+  if (trimmed.split(/\s+/).length <= 7 && trimmed.length <= 72) return trimmed;
+  const cleaned = trimmed.replace(/\s+\d{1,4}$/, "");
+
+  // Chapter headings often list several subtopics. Keep the leading clauses
+  // instead of discarding the whole heading as a sentence.
+  const clauses = cleaned
+    .split(/,\s+|\s+and\s+/i)
+    .map((clause) => clause.replace(/^and\s+/i, "").trim())
+    .filter(Boolean);
+  let out = "";
+  for (const clause of clauses) {
+    const next = out ? `${out}, ${clause}` : clause;
+    if (out && (next.length > 60 || next.split(/\s+/).length > 7)) break;
+    out = next;
+  }
+  return out || cleaned;
+}
+
+function titleFor(section: SourceSection, skip?: Set<string>) {
+  const unusable = (value: string) =>
+    !value ||
+    /^[a-z]/.test(value) ||
+    GENERIC_TITLE.test(value) ||
+    value.length < 6 ||
+    value.split(/\s+/).length > 14 ||
+    isSentenceTitle(value) ||
+    /[-–—…]$/.test(value) ||
+    /https?:|www\.|oreil|@/i.test(value) ||
+    (skip?.has(normalizeHeading(value)) ?? false);
+
+  let title = shortenTitle(
+    section.title
+      .replace(/\s*—\s*pages?\s*\d+(?:\s*[–-]\s*\d+)?$/i, "")
+      .replace(/^(chapter|part)\s+\d+[.:]?\s*/i, "")
+      .replace(/^\d+(?:\.\d+)*\s+/, "")
+      .trim(),
+  );
+
+  if (unusable(title)) {
+    const heading = findHeading(section.text, skip);
+    if (heading && !GENERIC_HEADING.test(heading)) title = heading;
+  }
+  if (unusable(title)) title = keyPhrase(section.text);
+  if (!title) title = `Section ${section.index + 1}`;
+  if (title.length < 8) {
+    const expanded = keyPhrase(section.text);
+    if (expanded && expanded.length > title.length) title = expanded;
+  }
+  return clip(normalizeTitle(title), 92);
 }
 
 function claimsFor(units: Unit[], title: string) {
-  const sentences = units.flatMap((unit) => sentenceParts(unit.text));
+  const sentences = units
+    .flatMap((unit) => sentenceParts(unit.text))
+    .map(stripRunningHeader)
+    .filter((sentence) => sentence.length > 0);
   const frequency = new Map<string, number>();
   for (const sentence of sentences) {
     for (const word of significant(sentence)) {
       frequency.set(word, (frequency.get(word) ?? 0) + 1);
     }
   }
-  const scored = sentences
+  const candidates = sentences
     .filter((sentence) => sentence.length >= 45 && sentence.length <= 340)
-    .filter((sentence) => !/^(figure|table|equation|see |source:|note:)/i.test(sentence))
+    .filter((sentence) => sentence.split(/\s+/).length >= 9)
     .filter((sentence) => !/^\d+[).]\s/.test(sentence))
     .filter((sentence) => !/= \{|\bEquation \d/.test(sentence))
     .filter((sentence) => /^[\p{L}"“‘(\[]/u.test(sentence))
@@ -446,7 +847,10 @@ function claimsFor(units: Unit[], title: string) {
         !/^(which|what|why|how|suppose|can|do|is|are|should|would|could)\b/i.test(
           sentence,
         ) && !sentence.endsWith("?"),
-    )
+    );
+  const scored = candidates
+    .filter((sentence) => !isExtractedJunk(sentence))
+    .filter((sentence) => !/^(figure|table|equation|see |source:|note:)/i.test(sentence))
     .map((sentence) => {
       let score = 1;
       if (/\b(is|are|means|because|therefore|however|important|key|must|should|allows|enables|requires|for example|in practice)\b/i.test(sentence)) {
@@ -465,22 +869,31 @@ function claimsFor(units: Unit[], title: string) {
   const result: string[] = [];
   for (const item of scored) {
     if (result.some((existing) => similarity(existing, item.sentence) > 0.62)) continue;
-    result.push(clip(item.sentence, 250));
+    result.push(item.sentence);
     if (result.length >= 6) break;
   }
+  if (result.length < 3) {
+    for (const sentence of candidates) {
+      if (result.some((existing) => similarity(existing, sentence) > 0.62)) continue;
+      result.push(sentence);
+      if (result.length >= 3) break;
+    }
+  }
   if (result.length === 0) {
-    result.push(clip(units[0]?.text ?? title, 250));
+    result.push(`This section explains ${title} and how to apply it in practice.`);
   }
   return result;
 }
 
 function topTerms(text: string, count: number) {
-  const tokens = words(text).filter((word) => !STOP.has(word) && !GENERIC_TERMS.has(word));
+  const tokens = words(text).filter(
+    (word) => !STOP.has(word) && !GENERIC_TERMS.has(word) && !isNoiseWord(word),
+  );
   const counts = new Map<string, number>();
   for (let index = 0; index < tokens.length; index++) {
     const first = tokens[index];
     const second = tokens[index + 1];
-    if (second) {
+    if (second && !GENERIC_TERMS.has(second)) {
       const phrase = `${first} ${second}`;
       if (!GENERIC_TERMS.has(first) && !/(figure|table|chapter|section|page|example|using|used|following|shown)/.test(phrase)) {
         counts.set(phrase, (counts.get(phrase) ?? 0) + 2);
@@ -496,11 +909,28 @@ function topTerms(text: string, count: number) {
 }
 
 function diagramFor(title: string, units: Unit[]) {
-  const candidates = topTerms(units.map((unit) => unit.text).join(" "), 3);
-  const labels =
-    candidates.length > 0
-      ? [title, ...candidates].slice(0, 4)
-      : [title, "Trade-off", "Evidence", "Decision"];
+  const titleKey = normalizeHeading(title);
+  const candidates = topTerms(units.map((unit) => unit.text).join(" "), 4).filter((term) => {
+    const key = normalizeHeading(term);
+    return key && key !== titleKey && !titleKey.includes(key) && !key.includes(titleKey);
+  });
+  const labels: string[] = [];
+  const seen = new Set<string>();
+  const add = (label: string) => {
+    const key = normalizeHeading(label);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    labels.push(label);
+  };
+  add(title);
+  for (const candidate of candidates) {
+    if (labels.length >= 4) break;
+    add(candidate);
+  }
+  for (const fallback of ["Trade-off", "Evidence", "Decision", "Next step"]) {
+    if (labels.length >= 3) break;
+    add(fallback);
+  }
   if (labels.length < 3) return null;
   return {
     type: "hierarchy" as const,
@@ -560,12 +990,13 @@ function stepsFor(text: string, title: string, claims: string[], keyPhrase: stri
   if (snippets.length > 0) {
     const used = new Set<string>();
     const pick = (test: (snippet: string) => boolean, fallback: string) => {
-      const match = snippets.find((snippet) => !used.has(snippet) && test(snippet));
-      if (match) {
-        used.add(match);
-        return clipCode(match, 700);
-      }
-      return clipCode(fallback, 700);
+      const match =
+        snippets.find((snippet) => !used.has(snippet) && snippet.length >= 40 && test(snippet)) ??
+        snippets.find((snippet) => !used.has(snippet) && test(snippet));
+      const body = match ? clipCode(match, 700) : clip(fallback, 700);
+      if (match) used.add(match);
+      if (body.length >= 40) return body;
+      return clip(`${body} ${claims[0] ?? `Use this with ${keyPhrase}.`}`, 700);
     };
     const steps = [
       {
@@ -670,6 +1101,26 @@ function isSentenceTitle(title: string) {
   );
 }
 
+function lowerFirst(title: string) {
+  const first = title.split(/\s+/)[0] ?? "";
+  if (/^[A-Z]{2,}/.test(first)) return title;
+  return title.charAt(0).toLowerCase() + title.slice(1);
+}
+
+function retitleSeed(seed: Seed, title: string, buildBook: boolean) {
+  seed.title = title;
+  seed.keyPhrase = title;
+  const base = title.replace(/\s*\(continued(?:\s+\d+)?\)$/i, "");
+  const key = meaningfulKey(base, seed.section.text);
+  if (seed.paragraphs[0]?.startsWith("This section develops “")) {
+    seed.paragraphs[0] = `This section develops “${title}” around ${key.toLowerCase()}. The aim is to leave with a usable model of the idea, not just a list of terms.`;
+  }
+  seed.objective = `Explain the core idea of “${title}” and apply it to a concrete example.`;
+  seed.hook = buildBook
+    ? `The goal here is to put ${lowerFirst(base)} into code, not just read about it.`
+    : `What changes in your work once you can use ${lowerFirst(base)} deliberately?`;
+}
+
 function meaningfulKey(title: string, text: string) {
   const direct = title.replace(/^introduction to\s+/i, "").trim();
   if (
@@ -684,22 +1135,44 @@ function meaningfulKey(title: string, text: string) {
   return keyPhrase(text) || direct;
 }
 
-function seedFor(book: LocalBook, section: SourceSection, index: number): Seed {
-  const title = titleFor(section);
+function seedFor(
+  book: LocalBook,
+  section: SourceSection,
+  index: number,
+  skip?: Set<string>,
+): Seed {
+  const title = titleFor(section, skip);
   const units = unitsFor(section);
   const selected = selectUnits(units, section.wordCount > 3_000 ? 6 : 4);
   const claims = claimsFor(selected.length > 0 ? selected : units, title);
   const key = meaningfulKey(title, section.text);
   const buildBook = BUILD_BOOKS.has(book.key);
+  const proseUnits = selected.filter((unit) => !unit.code && !unit.table);
+  const cleanedBodies = proseUnits
+    .map((unit) => proseFromUnit(unit.text))
+    .filter((body): body is string => Boolean(body));
+  const paragraphBodies = [...cleanedBodies];
+  for (const claim of claims) {
+    const body = completeParagraph(clip(claim, 760));
+    if (body.length < 120) continue;
+    if (paragraphBodies.some((existing) => existing.includes(body) || body.includes(existing))) {
+      continue;
+    }
+    paragraphBodies.push(body);
+    if (paragraphBodies.length >= 3) break;
+  }
   const paragraphs = [
     `This section develops “${title}” around ${key.toLowerCase()}. The aim is to leave with a usable model of the idea, not just a list of terms.`,
-    ...selected.map((unit) => clip(unit.text, 760)),
+    ...paragraphBodies,
   ].slice(0, 5);
   const objective = `Explain the core idea of “${title}” and apply it to a concrete example.`;
   const hook = buildBook
-    ? `The goal here is to put ${key.toLowerCase()} into code, not just read about it.`
-    : `What changes in your work once you can use ${key.toLowerCase()} deliberately?`;
-  const takeaway = clip(claims[0] ?? title, 320);
+    ? `The goal here is to put ${lowerFirst(key)} into code, not just read about it.`
+    : `What changes in your work once you can use ${lowerFirst(key)} deliberately?`;
+  // claimsFor already bounds claims to 340 characters; clipping here cut the
+  // final words off and left takeaways (and module summaries) ending in "…".
+  const claim = (claims[0] ?? clip(title, 320)).replace(/(?:…|\.\.\.)$/, "").trim();
+  const takeaway = claim && /[.!?]$/.test(claim) ? claim : `${claim}.`;
   const estimatedMinutes = Math.max(
     7,
     Math.min(22, Math.round(paragraphs.join(" ").split(/\s+/).length / 115) + 3),
@@ -759,7 +1232,7 @@ function buildQuestions(seed: Seed, allSeeds: Seed[]) {
       source: seed.claims[0],
     },
     {
-      question: `What does the book emphasize about ${seed.keyPhrase}?`,
+      question: `What does the book emphasize about “${clip(seed.title, 120)}”?`,
       source: seed.claims[1] ?? seed.claims[0],
     },
     {
@@ -811,18 +1284,52 @@ function lessonFor(seed: Seed, allSeeds: Seed[]): LessonDraft {
   }
 
   const questions = buildQuestions(seed, allSeeds);
+  const cardTitle = clip(seed.title, 64);
+  const term =
+    seed.keyPhrase && normalizeHeading(seed.keyPhrase) !== normalizeHeading(seed.title)
+      ? seed.keyPhrase
+      : null;
+  // Reuse only distinct prose sentences; otherwise all three backs repeat the
+  // same takeaway and the deck teaches nothing new. Sentences already used as
+  // quiz answers are skipped so the quiz and deck reinforce different ideas.
+  const answerKeys = questions
+    .map((question) => question.options[question.correctIndex])
+    .map(normalizeHeading);
+  const isAnswer = (sentence: string) => {
+    const key = normalizeHeading(sentence);
+    return answerKeys.some(
+      (answer) =>
+        key === answer ||
+        (answer.length >= 60 && (key.startsWith(answer) || answer.startsWith(key))),
+    );
+  };
+  const rawCardSources = [
+    ...new Set([
+      ...seed.claims,
+      ...seed.paragraphs
+        .slice(1)
+        .flatMap(sentenceParts)
+        .map(stripRunningHeader)
+        .filter((sentence) => !isExtractedJunk(sentence)),
+    ]),
+  ];
+  const withoutAnswers = rawCardSources.filter((sentence) => !isAnswer(sentence));
+  const cardSources = withoutAnswers.length >= 3 ? withoutAnswers : rawCardSources;
+  const cardBack = (index: number) => clip(cardSources[index] ?? seed.takeaway, 600);
   const cards = [
     {
-      front: `What is ${seed.keyPhrase}?`,
-      back: clip(seed.claims[0] ?? seed.takeaway, 600),
+      front: term
+        ? `What is ${term} in “${cardTitle}”?`
+        : `What does “${cardTitle}” define?`,
+      back: cardBack(0),
     },
     {
-      front: `Key mechanism in “${seed.title}”`,
-      back: clip(seed.claims[1] ?? seed.takeaway, 600),
+      front: `Key mechanism in “${cardTitle}”`,
+      back: cardBack(1),
     },
     {
-      front: `Why does this section matter?`,
-      back: clip(seed.takeaway, 600),
+      front: `Why does “${cardTitle}” matter?`,
+      back: cardBack(2),
     },
   ];
 
@@ -923,6 +1430,43 @@ function capstoneLesson(
   };
 }
 
+function summaryText(parts: string[], max: number) {
+  const cleaned = parts
+    .map((part) => tidy(part).replace(/(?:…|\.\.\.)$/, "").trim())
+    .filter(Boolean);
+  const joined = tidy(cleaned.join(" "));
+  if (joined.length <= max) return /[.!?]$/.test(joined) ? joined : `${joined}.`;
+  let out = "";
+  for (const sentence of sentenceParts(joined)) {
+    const next = out ? `${out} ${sentence}` : sentence;
+    if (next.length > max) break;
+    out = next;
+  }
+  if (out.length >= max * 0.5) return out;
+  const cut = joined.slice(0, max - 1);
+  const space = cut.lastIndexOf(" ");
+  const body = (space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[.,;:\s]+$/, "");
+  return `${body}.`;
+}
+
+/** Lines that repeat across many sections are running headers, not real titles. */
+function repeatedHeadings(sections: SourceSection[]) {
+  const counts = new Map<string, number>();
+  for (const section of sections) {
+    const seen = new Set<string>();
+    for (const line of cleanLines(section.text).slice(0, 12)) {
+      if (line.length < 4 || line.length > 72) continue;
+      const key = normalizeHeading(line);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  }
+  return new Set(
+    [...counts.entries()].filter(([, count]) => count >= 3).map(([key]) => key),
+  );
+}
+
 function moduleFor(seeds: Seed[], allSeeds: Seed[]): ModuleDraft {
   const first = seeds[0];
   const last = seeds[seeds.length - 1];
@@ -936,12 +1480,12 @@ function moduleFor(seeds: Seed[], allSeeds: Seed[]): ModuleDraft {
       : keyPhrase(seeds.map((seed) => seed.section.text).join(" "), 3) ||
         first.keyPhrase ||
         direct;
-  const summary = clip(
-    `From “${first.title}” to “${last.title}”. ${first.takeaway}`,
+  const summary = summaryText(
+    [`From “${first.title}” to “${last.title}”.`, first.takeaway],
     600,
   );
   return {
-    title: clip(titleCase(title), 180),
+    title: clip(normalizeTitle(title.replace(/\s*\(continued(?:\s+\d+)?\)$/i, "")), 180),
     summary,
     lessons: seeds.map((seed) => lessonFor(seed, allSeeds)),
   };
@@ -952,7 +1496,8 @@ export function buildLocalBookCourse(book: LocalBook, sections: SourceSection[])
   if (!presentation) throw new Error(`No presentation metadata for ${book.key}.`);
   if (sections.length === 0) throw new Error(`No sections parsed for ${book.title}.`);
 
-  const seeds = sections.map((section, index) => seedFor(book, section, index));
+  const repeated = repeatedHeadings(sections);
+  const seeds = sections.map((section, index) => seedFor(book, section, index, repeated));
   for (const seed of seeds) {
     const authored = aiBookLessonOverrides[book.key]?.[seed.section.index];
     if (!authored) continue;
@@ -961,17 +1506,38 @@ export function buildLocalBookCourse(book: LocalBook, sections: SourceSection[])
     seed.keyPhrase = authored.title;
     seed.estimatedMinutes = authored.estimatedMinutes ?? seed.estimatedMinutes;
   }
-  const seen = new Map<string, number>();
+  const buildBook = BUILD_BOOKS.has(book.key);
   for (const seed of seeds) {
-    const key = seed.title.toLowerCase();
-    const count = seen.get(key) ?? 0;
-    seen.set(key, count + 1);
-    if (count > 0) seed.title = `${seed.title} (part ${count + 1})`;
+    const title = aiBookLessonTitles[book.key]?.[seed.section.index];
+    if (!seed.authored && title) retitleSeed(seed, title, buildBook);
+  }
+  const seen = new Set<string>();
+  for (const seed of seeds) {
+    if (seed.authored) seen.add(seed.title.toLowerCase());
+  }
+  for (const seed of seeds) {
+    if (seed.authored) continue;
+    const base = seed.title;
+    if (!seen.has(base.toLowerCase())) {
+      seen.add(base.toLowerCase());
+      continue;
+    }
+    // Splitting one chapter across chunks produces repeated titles. Mark the
+    // later chunks as continued rather than substituting an arbitrary heading
+    // (which often picked up chart labels or code output).
+    let title = `${base} (continued)`;
+    let n = 2;
+    while (seen.has(title.toLowerCase())) title = `${base} (continued ${n++})`;
+    retitleSeed(seed, title, buildBook);
+    seen.add(title.toLowerCase());
   }
   const modules: ModuleDraft[] = [];
   const perModule = 5;
   for (let start = 0; start < seeds.length; start += perModule) {
-    modules.push(moduleFor(seeds.slice(start, start + perModule), seeds));
+    const draft = moduleFor(seeds.slice(start, start + perModule), seeds);
+    const override = aiBookModuleTitles[book.key]?.[modules.length];
+    if (override) draft.title = override;
+    modules.push(draft);
   }
 
   const capstone = book.handsOn ? aiBookCapstones[book.key] : undefined;

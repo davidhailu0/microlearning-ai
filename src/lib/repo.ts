@@ -1045,6 +1045,18 @@ export async function persistCourseDraft(args: {
   metadata?: Record<string, unknown>;
   isCurated?: boolean;
   coverColor?: string;
+  /**
+   * Source passages to store alongside the course. Hand-authored courses whose
+   * source is a link directory (the Build Your Own series) pass one section so
+   * the source reader and citation locators resolve.
+   */
+  sourceSections?: {
+    index: number;
+    title: string;
+    text: string;
+    pageStart?: number | null;
+    pageEnd?: number | null;
+  }[];
 }): Promise<{ courseId: string; lessonIds: string[] }> {
   const { draft } = args;
 
@@ -1107,6 +1119,20 @@ export async function persistCourseDraft(args: {
       charCount: args.charCount ?? 0,
       metadata: args.metadata,
     });
+
+    if (args.sourceSections?.length) {
+      await tx.insert(s.sourceSections).values(
+        args.sourceSections.map((section) => ({
+          courseId: course.id,
+          sectionIndex: section.index,
+          title: section.title,
+          text: section.text,
+          wordCount: section.text.trim().split(/\s+/).filter(Boolean).length,
+          pageStart: section.pageStart ?? null,
+          pageEnd: section.pageEnd ?? null,
+        })),
+      );
+    }
 
     const lessonIds: string[] = [];
     let position = 0;
